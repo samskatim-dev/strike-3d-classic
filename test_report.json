@@ -1,0 +1,168 @@
+{
+  "when": "2026-12-29T18:56:49.487Z",
+  "browser": "Chrome/159.0.8154.58",
+  "gpu": null,
+  "ok": false,
+  "tests": {
+    "boot": {
+      "ok": false,
+      "pageErrors": [
+        "console: Failed to load resource: the server responded with a status of 404 (File not found)"
+      ],
+      "missingClips": [],
+      "missingWanted": [],
+      "clips": 70,
+      "calls": 77,
+      "tris": 18705,
+      "anim": "idle"
+    },
+    "walk": {
+      "ok": false,
+      "dist": 0.88,
+      "speed": 4.59,
+      "anim": "run"
+    },
+    "sprint": {
+      "ok": true,
+      "speed": 6.3,
+      "walkSpeed": 4.59,
+      "anim": "sprint"
+    },
+    "jump": {
+      "ok": false,
+      "y0": -0.001,
+      "yMid": 0.338,
+      "animMid": "jump",
+      "yEnd": 0.784,
+      "groundedEnd": false
+    },
+    "crouch": {
+      "ok": false,
+      "eyeY": 1.206,
+      "speed": 1.55,
+      "anim": "land"
+    },
+    "ramp": {
+      "ok": false,
+      "pos": {
+        "x": -7.998,
+        "y": 0.41,
+        "z": -2.249
+      },
+      "anim": "run"
+    },
+    "stairs": {
+      "ok": false,
+      "pos": {
+        "x": 8,
+        "y": 1.287,
+        "z": -2.112
+      },
+      "anim": "run"
+    },
+    "collision": {
+      "ok": false,
+      "pos": {
+        "x": 27.645,
+        "y": -0.054,
+        "z": 5.034
+      }
+    },
+    "idleAnim": {
+      "ok": true,
+      "anim": "idle",
+      "speed": 0.01
+    },
+    "shootBody": {
+      "ok": true,
+      "shots": 1,
+      "hits": 1,
+      "target0": {
+        "id": 0,
+        "health": 74,
+        "hits": 1,
+        "headshots": 0,
+        "alive": true
+      }
+    },
+    "headshot": {
+      "ok": true,
+      "headshots": 1,
+      "hits": 1,
+      "target0": {
+        "id": 0,
+        "health": 32.39999999999999,
+        "hits": 1,
+        "headshots": 1,
+        "alive": true
+      }
+    },
+    "recoilSpread": {
+      "ok": true,
+      "pitch0": 0,
+      "pitch1": 0.0743,
+      "spread0": 0.35,
+      "spread1": 1.1,
+      "spread2": 0.35,
+      "shots": 5
+    },
+    "reload": {
+      "ok": true,
+      "magEmpty": {
+        "mag": 0,
+        "reserve": 90,
+        "reloading": false
+      },
+      "reloading": {
+        "mag": 0,
+        "reserve": 90,
+        "reloading": true
+      },
+      "anim": "reload",
+      "reloaded": {
+        "mag": 30,
+        "reserve": 60,
+        "reloading": false
+      }
+    },
+    "ads": {
+      "ok": true,
+      "adsValue": 0.99,
+      "fov": 50.3
+    },
+    "deathAnim": {
+      "ok": true,
+      "anim": "death"
+    },
+    "perf": {
+      "ok": true,
+      "fps": 21.5,
+      "calls": 79,
+      "tris": 18697,
+      "note": "SwiftShader (no GPU) - relative only"
+    }
+  },
+  "shots": [
+    "arena_1p.jpg",
+    "target_hit.jpg",
+    "ads.jpg",
+    "char_3p_walk.jpg",
+    "mobile_844x390.jpg"
+  ],
+  "final": {
+    "clips": 70,
+    "missing": [],
+    "perf": {
+      "fps": 21.5,
+      "calls": 79,
+      "tris": 18697
+    }
+  },
+  "mobile": {
+    "ok": true,
+    "calls": 77,
+    "tris": 18705,
+    "fps": 0,
+    "errors": []
+  }
+}

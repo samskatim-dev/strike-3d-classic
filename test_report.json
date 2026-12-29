@@ -1,5 +1,5 @@
 {
-  "when": "2026-12-29T19:59:40.604Z",
+  "when": "2026-12-29T20:18:53.340Z",
   "browser": "Chrome/159.0.8154.58",
   "gpu": null,
   "ok": false,
@@ -28,8 +28,8 @@
     },
     "jump": {
       "ok": true,
-      "y0": 0.007,
-      "yMid": 0.812,
+      "y0": 0.006,
+      "yMid": 0.776,
       "animMid": "fall",
       "yEnd": 0.02,
       "groundedEnd": true
@@ -43,18 +43,18 @@
     "ramp": {
       "ok": true,
       "pos": {
-        "x": -8.14,
+        "x": -8.001,
         "y": 1.62,
-        "z": -9.584
+        "z": -9.56
       },
       "anim": "run"
     },
     "stairs": {
       "ok": true,
       "pos": {
-        "x": 8,
-        "y": 1.622,
-        "z": -7.361
+        "x": 7.999,
+        "y": 1.62,
+        "z": -7.491
       },
       "anim": "run"
     },
@@ -63,7 +63,7 @@
       "pos": {
         "x": 29.13,
         "y": 0.004,
-        "z": 5
+        "z": 5.009
       }
     },
     "idleAnim": {
@@ -98,7 +98,7 @@
     "recoilSpread": {
       "ok": true,
       "pitch0": 0,
-      "pitch1": 0.1204,
+      "pitch1": 0.1167,
       "spread0": 0.35,
       "spread1": 1.75,
       "spread2": 0.35,
@@ -134,10 +134,10 @@
     },
     "perf": {
       "ok": true,
-      "wallFps": 1,
-      "simTime": 29.042300000000456,
-      "calls": 161,
-      "tris": 37335,
+      "wallFps": 1.5,
+      "simTime": 29.304300000000342,
+      "calls": 163,
+      "tris": 37351,
       "note": "SwiftShader (software) - relative only, not a phone GPU measurement"
     },
     "gfx": {
@@ -224,18 +224,18 @@
         },
         {
           "id": 2,
-          "moved": 13.8,
+          "moved": 13.9,
           "state": "patrol",
           "pathErrors": 0
         },
         {
           "id": 3,
-          "moved": 13.8,
+          "moved": 13.4,
           "state": "patrol",
           "pathErrors": 0
         }
       ],
-      "minMove": 13.8
+      "minMove": 13.4
     },
     "botKillRespawn": {
       "ok": true,
@@ -322,9 +322,9 @@
     "clips": 70,
     "missing": [],
     "perf": {
-      "wallFps": 1,
-      "calls": 161,
-      "tris": 37335
+      "wallFps": 1.5,
+      "calls": 163,
+      "tris": 37351
     }
   },
   "mobile": {
@@ -355,13 +355,13 @@
       },
       {
         "id": 2,
-        "moved": 13.8,
+        "moved": 13.9,
         "state": "patrol",
         "pathErrors": 0
       },
       {
         "id": 3,
-        "moved": 13.8,
+        "moved": 13.4,
         "state": "patrol",
         "pathErrors": 0
       }

@@ -1,5 +1,5 @@
 {
-  "when": "2026-12-29T19:19:08.308Z",
+  "when": "2026-12-29T19:23:13.768Z",
   "browser": "Chrome/159.0.8154.58",
   "gpu": null,
   "ok": true,
@@ -16,7 +16,7 @@
     },
     "walk": {
       "ok": true,
-      "dist": 5.05,
+      "dist": 5.48,
       "speed": 4.6,
       "anim": "run"
     },
@@ -28,8 +28,8 @@
     },
     "jump": {
       "ok": true,
-      "y0": 0.009,
-      "yMid": 0.821,
+      "y0": 0.007,
+      "yMid": 0.831,
       "animMid": "fall",
       "yEnd": 0.02,
       "groundedEnd": true
@@ -43,18 +43,18 @@
     "ramp": {
       "ok": true,
       "pos": {
-        "x": -8,
+        "x": -7.999,
         "y": 1.62,
-        "z": -9.52
+        "z": -9.472
       },
       "anim": "run"
     },
     "stairs": {
       "ok": true,
       "pos": {
-        "x": 8.087,
-        "y": 1.357,
-        "z": -9.773
+        "x": 8.002,
+        "y": 1.62,
+        "z": -9.411
       },
       "anim": "fall"
     },
@@ -63,7 +63,7 @@
       "pos": {
         "x": 29.13,
         "y": -0.052,
-        "z": 4.993
+        "z": 4.998
       }
     },
     "idleAnim": {
@@ -98,9 +98,9 @@
     "recoilSpread": {
       "ok": true,
       "pitch0": 0,
-      "pitch1": 0.1253,
+      "pitch1": 0.1175,
       "spread0": 0.35,
-      "spread1": 1.732,
+      "spread1": 1.75,
       "spread2": 0.35,
       "shots": 8
     },
@@ -134,8 +134,8 @@
     },
     "perf": {
       "ok": true,
-      "wallFps": 10.9,
-      "simTime": 30.64040000000021,
+      "wallFps": 8,
+      "simTime": 30.502100000000233,
       "calls": 78,
       "tris": 18665,
       "note": "SwiftShader (software) - relative only, not a phone GPU measurement"
@@ -152,7 +152,7 @@
     "clips": 70,
     "missing": [],
     "perf": {
-      "wallFps": 10.9,
+      "wallFps": 8,
       "calls": 78,
       "tris": 18665
     }

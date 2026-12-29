@@ -7,13 +7,14 @@ import { CFG } from './config.js';
 const W = CFG.weapon;
 
 export class Weapon {
-  constructor({ camera, scene, shootables, targets, audio, onEvent }) {
+  constructor({ camera, scene, shootables, targets, audio, onEvent, onBotHit }) {
     this.camera = camera;
     this.scene = scene;
     this.shootables = shootables;
     this.targets = targets;
     this.audio = audio;
     this.onEvent = onEvent || (() => {});
+    this.onBotHit = onBotHit || null;
 
     this.mag = W.magSize;
     this.reserve = W.reserve;
@@ -114,6 +115,7 @@ export class Weapon {
     const c2 = b2.getCenter(new THREE.Vector3());
     gun.position.sub(c2);
     holder.add(gun);
+    // scale so the rifle is realistic length on screen
     holder.scale.setScalar(1.0);
     this.root.add(holder);
     this.gun = holder;
@@ -215,6 +217,19 @@ export class Weapon {
           this.onEvent('hit', { target: t.id, headshot: head, damage: dmg, health: t.health, killed: !t.alive });
           result = { hit: true, target: t.id, headshot: head, killed: !t.alive, point: h.point.clone(), distance: h.distance };
         }
+      } else if (ud.botId !== undefined) {
+        const head = ud.part === 'head';
+        const dmg = W.damage * (head ? W.headMult : 1);
+        const r = this.onBotHit ? this.onBotHit(ud.botId, ud.part, dmg) : null;
+        if (r) {
+          this.stats.hits++;
+          if (head) this.stats.headshots++;
+          this.onEvent(r.killed ? 'kill' : 'hit', { bot: ud.botId, headshot: head, damage: dmg, health: r.health, killed: r.killed });
+          result = { hit: true, bot: ud.botId, headshot: head, killed: r.killed, point: h.point.clone(), distance: h.distance };
+        } else {
+          this.onEvent('worldHit', { point: h.point.clone() });
+          result = { hit: true, world: true, point: h.point.clone(), distance: h.distance };
+        }
       } else {
         this.onEvent('worldHit', { point: h.point.clone() });
         result = { hit: true, world: true, point: h.point.clone(), distance: h.distance };
@@ -246,6 +261,7 @@ export class Weapon {
   }
 
   update(dt, cmd, now) {
+    // cmd: { firing, reload, ads, speed, moving, lookDX, lookDY, reloadedDelta }
     this.adsTarget = cmd.ads && !this.reloading ? 1 : 0;
     this.ads += (this.adsTarget - this.ads) * Math.min(1, dt * 12);
 
@@ -271,7 +287,7 @@ export class Weapon {
 
     // spring-damper kickback
     this.kickVel += (-this.kick * 120 - this.kickVel * 16) * dt;
-    this.kick += this.kickVel * dt * 0.35;
+    this.kick += this.kickVel * dt  * 0.35;
     if (this.kick > 0.09) this.kick = 0.09;
 
     const pos = this.hipPos.clone().lerp(this.adsPos, this.ads);
@@ -279,7 +295,7 @@ export class Weapon {
     pos.y += -bobY + this.swayY * 0.6 - this.kick * 0.25;
     pos.z += this.kick * 1.1;
     this.root.position.copy(pos);
-    this.root.rotation.set(this.kick * 2.2, this.swayX * 1.6, this.swayX * 1.2 - this.kick * 0.6);
+    this.root.rotation.set(this.kick * 2.2, this.swayX * 1.6 + Math.PI * 0, this.swayX * 1.2 - this.kick * 0.6);
 
     // reload dip
     if (this.reloading) {

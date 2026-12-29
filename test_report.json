@@ -1,8 +1,8 @@
 {
-  "when": "2026-12-29T19:46:01.828Z",
+  "when": "2026-12-29T19:59:40.604Z",
   "browser": "Chrome/159.0.8154.58",
   "gpu": null,
-  "ok": true,
+  "ok": false,
   "tests": {
     "boot": {
       "ok": true,
@@ -16,7 +16,7 @@
     },
     "walk": {
       "ok": true,
-      "dist": 5.46,
+      "dist": 5.31,
       "speed": 4.6,
       "anim": "run"
     },
@@ -29,7 +29,7 @@
     "jump": {
       "ok": true,
       "y0": 0.007,
-      "yMid": 0.832,
+      "yMid": 0.812,
       "animMid": "fall",
       "yEnd": 0.02,
       "groundedEnd": true
@@ -43,9 +43,9 @@
     "ramp": {
       "ok": true,
       "pos": {
-        "x": -8.045,
+        "x": -8.14,
         "y": 1.62,
-        "z": -9.512
+        "z": -9.584
       },
       "anim": "run"
     },
@@ -53,8 +53,8 @@
       "ok": true,
       "pos": {
         "x": 8,
-        "y": 1.62,
-        "z": -7.77
+        "y": 1.622,
+        "z": -7.361
       },
       "anim": "run"
     },
@@ -62,8 +62,8 @@
       "ok": true,
       "pos": {
         "x": 29.13,
-        "y": 0.006,
-        "z": 5.002
+        "y": 0.004,
+        "z": 5
       }
     },
     "idleAnim": {
@@ -98,7 +98,7 @@
     "recoilSpread": {
       "ok": true,
       "pitch0": 0,
-      "pitch1": 0.1164,
+      "pitch1": 0.1204,
       "spread0": 0.35,
       "spread1": 1.75,
       "spread2": 0.35,
@@ -134,11 +134,64 @@
     },
     "perf": {
       "ok": true,
-      "wallFps": 1.5,
-      "simTime": 29.455200000000083,
-      "calls": 165,
-      "tris": 37375,
+      "wallFps": 1,
+      "simTime": 29.042300000000456,
+      "calls": 161,
+      "tris": 37335,
       "note": "SwiftShader (software) - relative only, not a phone GPU measurement"
+    },
+    "gfx": {
+      "ok": false,
+      "gfx": {
+        "env": true,
+        "post": true,
+        "gtao": true,
+        "quality": "med",
+        "sky": "dusk",
+        "materials": 5,
+        "textures": 12,
+        "error": null
+      }
+    },
+    "mapSelect": {
+      "ok": true,
+      "ids": [
+        "arena",
+        "depot",
+        "beirut"
+      ],
+      "uiOk": true,
+      "clickedMap": "beirut",
+      "cards": [
+        {
+          "id": "arena",
+          "title": "ساحة الاختبارTest Arena",
+          "sub": "تدريب · Training — تدريب — لاعب + 3 أهداف",
+          "desc": "ساحة اختبار مفتوحة: منحدر، سلالم، منصات وستائر — لتدريب الحركة والتصويب.",
+          "img": true,
+          "imgSrc": "previews/arena.jpg",
+          "button": true
+        },
+        {
+          "id": "depot",
+          "title": "المستودعDepot",
+          "sub": "شحن · Freight yard — اشتباك — لاعب ضد 4 بوتات",
+          "desc": "ساحة شحن: مستودع، رفوف، حاويات وحواجز إسمنتية — 4 بوتات بـNavMesh.",
+          "img": true,
+          "imgSrc": "previews/depot.jpg",
+          "button": true
+        },
+        {
+          "id": "beirut",
+          "title": "بيروتBeirut",
+          "sub": "لبنان · Lebanon — اشتباك — لاعب ضد 4 بوتات · 3 مسارات A/B/C",
+          "desc": "وسط بيروت: عمارات حجر رملي، قناطر ثلاثية، قرميد أحمر وشرفات حديد، الكورنيش والبحر — مسارات: الحيّ (A)، الوسط (B)، الكورنيش (C).",
+          "img": true,
+          "imgSrc": "previews/beirut.jpg",
+          "button": true
+        }
+      ],
+      "errors": []
     },
     "depot": {
       "ok": true,
@@ -171,7 +224,7 @@
         },
         {
           "id": 2,
-          "moved": 13.7,
+          "moved": 13.8,
           "state": "patrol",
           "pathErrors": 0
         },
@@ -182,7 +235,7 @@
           "pathErrors": 0
         }
       ],
-      "minMove": 13.7
+      "minMove": 13.8
     },
     "botKillRespawn": {
       "ok": true,
@@ -197,6 +250,61 @@
         "alive": true,
         "health": 100
       }
+    },
+    "beirut": {
+      "ok": true,
+      "map": "beirut",
+      "nav": {
+        "ready": true,
+        "recast": true,
+        "error": null
+      },
+      "bots": 4,
+      "targets": 3,
+      "wall": {
+        "x": 4.13,
+        "z": 15,
+        "ok": true
+      },
+      "moves": [
+        {
+          "id": 0,
+          "moved": 7,
+          "state": "patrol",
+          "pathErrors": 0
+        },
+        {
+          "id": 1,
+          "moved": 7,
+          "state": "patrol",
+          "pathErrors": 0
+        },
+        {
+          "id": 2,
+          "moved": 6.9,
+          "state": "patrol",
+          "pathErrors": 0
+        },
+        {
+          "id": 3,
+          "moved": 7,
+          "state": "patrol",
+          "pathErrors": 0
+        }
+      ],
+      "minMove": 6.9,
+      "gfx": {
+        "env": true,
+        "post": true,
+        "gtao": true,
+        "quality": "med",
+        "sky": "beirut",
+        "materials": 13,
+        "textures": 28,
+        "error": null
+      },
+      "shots": true,
+      "errors": []
     }
   },
   "shots": [
@@ -206,15 +314,17 @@
     "char_3p_walk.jpg",
     "mobile_844x390.jpg",
     "depot_1p.jpg",
-    "depot_bots.jpg"
+    "depot_bots.jpg",
+    "beirut_1p.jpg",
+    "beirut_aerial.jpg"
   ],
   "final": {
     "clips": 70,
     "missing": [],
     "perf": {
-      "wallFps": 1.5,
-      "calls": 165,
-      "tris": 37375
+      "wallFps": 1,
+      "calls": 161,
+      "tris": 37335
     }
   },
   "mobile": {
@@ -245,7 +355,7 @@
       },
       {
         "id": 2,
-        "moved": 13.7,
+        "moved": 13.8,
         "state": "patrol",
         "pathErrors": 0
       },
@@ -257,5 +367,55 @@
       }
     ],
     "errors": []
+  },
+  "beirut": {
+    "nav": {
+      "ready": true,
+      "recast": true,
+      "error": null
+    },
+    "bots": 4,
+    "targets": 3,
+    "moves": [
+      {
+        "id": 0,
+        "moved": 7,
+        "state": "patrol",
+        "pathErrors": 0
+      },
+      {
+        "id": 1,
+        "moved": 7,
+        "state": "patrol",
+        "pathErrors": 0
+      },
+      {
+        "id": 2,
+        "moved": 6.9,
+        "state": "patrol",
+        "pathErrors": 0
+      },
+      {
+        "id": 3,
+        "moved": 7,
+        "state": "patrol",
+        "pathErrors": 0
+      }
+    ],
+    "wall": {
+      "x": 4.13,
+      "y": 0.003,
+      "z": 15
+    },
+    "gfx": {
+      "env": true,
+      "post": true,
+      "gtao": true,
+      "quality": "med",
+      "sky": "beirut",
+      "materials": 13,
+      "textures": 28,
+      "error": null
+    }
   }
 }

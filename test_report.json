@@ -1,8 +1,8 @@
 {
-  "when": "2026-12-29T19:08:24.110Z",
+  "when": "2026-12-29T19:14:13.848Z",
   "browser": "Chrome/159.0.8154.58",
   "gpu": null,
-  "ok": false,
+  "ok": true,
   "tests": {
     "boot": {
       "ok": true,
@@ -16,7 +16,7 @@
     },
     "walk": {
       "ok": true,
-      "dist": 1.57,
+      "dist": 5.6,
       "speed": 4.6,
       "anim": "run"
     },
@@ -27,82 +27,82 @@
       "anim": "sprint"
     },
     "jump": {
-      "ok": false,
-      "y0": 0.002,
-      "yMid": 0.58,
-      "animMid": "jump",
-      "yEnd": 0.174,
-      "groundedEnd": false
+      "ok": true,
+      "y0": 0.007,
+      "yMid": 0.826,
+      "animMid": "fall",
+      "yEnd": 0.02,
+      "groundedEnd": true
     },
     "crouch": {
       "ok": true,
-      "eyeY": 1.096,
-      "speed": 1.69,
+      "eyeY": 1.02,
+      "speed": 1.7,
       "anim": "crouchWalk"
     },
     "ramp": {
-      "ok": false,
+      "ok": true,
       "pos": {
-        "x": -8,
-        "y": 0.409,
-        "z": -2.243
+        "x": -8.031,
+        "y": 1.62,
+        "z": -9.583
       },
       "anim": "run"
     },
     "stairs": {
-      "ok": false,
+      "ok": true,
       "pos": {
-        "x": 8.001,
-        "y": 0.873,
-        "z": -1.304
+        "x": 8,
+        "y": 1.417,
+        "z": -9.531
       },
       "anim": "run"
     },
     "collision": {
-      "ok": false,
+      "ok": true,
       "pos": {
-        "x": 27.593,
+        "x": 29.13,
         "y": -0.052,
-        "z": 5.035
+        "z": 5.001
       }
     },
     "idleAnim": {
       "ok": true,
       "anim": "idle",
-      "speed": 0.13
+      "speed": 0
     },
     "shootBody": {
       "ok": true,
-      "shots": 1,
-      "hits": 1,
+      "shots": 8,
+      "hits": 4,
       "target0": {
         "id": 0,
-        "health": 74,
-        "hits": 1,
+        "health": 0,
+        "hits": 4,
         "headshots": 0,
-        "alive": true
+        "alive": false
       }
     },
     "headshot": {
       "ok": true,
-      "headshots": 1,
-      "hits": 1,
+      "headshots": 2,
+      "hits": 2,
       "target0": {
         "id": 0,
-        "health": 32.39999999999999,
-        "hits": 1,
-        "headshots": 1,
-        "alive": true
+        "health": 0,
+        "hits": 2,
+        "headshots": 2,
+        "alive": false
       }
     },
     "recoilSpread": {
       "ok": true,
       "pitch0": 0,
-      "pitch1": 0.0856,
+      "pitch1": 0.2427,
       "spread0": 0.35,
-      "spread1": 1.175,
+      "spread1": 5,
       "spread2": 0.35,
-      "shots": 6
+      "shots": 16
     },
     "reload": {
       "ok": true,
@@ -125,8 +125,8 @@
     },
     "ads": {
       "ok": true,
-      "adsValue": 0.94,
-      "fov": 51.4
+      "adsValue": 1,
+      "fov": 50
     },
     "deathAnim": {
       "ok": true,
@@ -134,10 +134,11 @@
     },
     "perf": {
       "ok": true,
-      "fps": 3.1,
-      "calls": 80,
-      "tris": 18705,
-      "note": "SwiftShader (no GPU) - relative only"
+      "wallFps": 7.5,
+      "simTime": 30.37330000000023,
+      "calls": 84,
+      "tris": 18713,
+      "note": "SwiftShader (software) - relative only, not a phone GPU measurement"
     }
   },
   "shots": [
@@ -151,16 +152,15 @@
     "clips": 70,
     "missing": [],
     "perf": {
-      "fps": 3.1,
-      "calls": 80,
-      "tris": 18705
+      "wallFps": 7.5,
+      "calls": 84,
+      "tris": 18713
     }
   },
   "mobile": {
     "ok": true,
     "calls": 77,
     "tris": 18705,
-    "fps": 5.7,
     "errors": []
   }
 }

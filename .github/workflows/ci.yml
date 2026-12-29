@@ -44,21 +44,22 @@ jobs:
       - name: Vite build
         run: npm run build
 
-      - name: Install puppeteer-core
-        run: |
-          mkdir -p /tmp/pt && cd /tmp/pt && npm init -y >/dev/null 2>&1 && npm i puppeteer-core@23 >/dev/null 2>&1
-          cp "$GITHUB_WORKSPACE/tools/run_tests.mjs" /tmp/pt/run_tests.mjs
-
       - name: Serve dist on 8123
         run: |
           (cd "$GITHUB_WORKSPACE/dist" && nohup python3 -m http.server 8123 --bind 127.0.0.1 >/tmp/http.log 2>&1 &)
           for i in $(seq 1 15); do curl -fsS http://127.0.0.1:8123/index.html >/dev/null && break; sleep 1; done
 
+      - name: Generate map previews (real in-game screenshots)
+        env:
+          RND_ROOT: ${{ github.workspace }}
+          BASE_URL: http://127.0.0.1:8123/
+        run: node tools/map_previews.mjs
+
       - name: Run browser tests (headless Chrome + SwiftShader)
         env:
           RND_ROOT: ${{ github.workspace }}
           BASE_URL: http://127.0.0.1:8123/
-        run: node /tmp/pt/run_tests.mjs
+        run: node tools/run_tests.mjs
 
       - name: Commit report + screenshots
         if: always()
@@ -67,7 +68,7 @@ jobs:
           git config user.name "pally-build"
           git config user.email "actions@users.noreply.github.com"
           for i in 1 2 3; do
-            git add test_report.json tests_shots || true
+            git add test_report.json tests_shots public/previews || true
             git diff --cached --quiet || git commit -m "strike: test report + screenshots [skip ci]"
             if git pull --rebase -X theirs origin main; then
               git push origin main && break

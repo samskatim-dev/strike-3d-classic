@@ -18,6 +18,7 @@
     "recast-navigation": "0.44.0"
   },
   "devDependencies": {
-    "vite": "8.4.6"
+    "vite": "8.4.6",
+    "puppeteer-core": "^23.0.0"
   }
 }

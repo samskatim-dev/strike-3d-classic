@@ -211,9 +211,11 @@ const tmpV = new THREE.Vector3();
 function frame() {
   const realDt = clock.getDelta();
   const dt = Math.min(realDt, 0.05);
-  const now = performance.now();
   state.time += dt;
-  state.realTime = +(now / 1000).toFixed(3);
+  // simulation clock (ms) drives weapon cadence, reload and recoil timers, so behaviour
+  // does not depend on the frame rate; real wall-clock time is only reported separately
+  const now = state.time * 1000;
+  state.realTime = +(performance.now() / 1000).toFixed(3);
   state.frameCount++;
 
   const cmd = input.sample();

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>STRIKE 3D - R&amp;D build 0.1</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0e12; color: #e8eef5; font: 13px/1.4 system-ui, -apple-system, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #app { position: fixed; inset: 0; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #hud { position: fixed; top: 8px; left: 8px; padding: 5px 8px; background: rgba(8, 11, 16, 0.55); border-radius: 6px; white-space: pre; font: 11px/1.45 ui-monospace, Menlo, Consolas, monospace; color: #b8c7d9; pointer-events: none; }
+  #crosshair { position: fixed; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+  #crosshair i { position: absolute; background: #e9f6ff; box-shadow: 0 0 2px #000; display: block; }
+  #ch-t { width: 2px; height: 8px; left: -1px; }
+  #ch-b { width: 2px; height: 8px; left: -1px; }
+  #ch-l { width: 8px; height: 2px; top: -1px; }
+  #ch-r { width: 8px; height: 2px; top: -1px; }
+  #ch-dot { width: 2px; height: 2px; left: -1px; top: -1px; border-radius: 50%; }
+  #hitmarker { position: fixed; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; pointer-events: none; opacity: 0; transition: opacity 0.12s; }
+  #hitmarker:before, #hitmarker:after { content: ''; position: absolute; left: 12px; top: 0; width: 2px; height: 26px; background: #fff; transform: rotate(45deg); box-shadow: 0 0 2px #000; }
+  #hitmarker:after { transform: rotate(-45deg); }
+  #hitmarker.head:before, #hitmarker.head:after { background: #ffd24a; }
+  #ammo { position: fixed; right: 14px; bottom: 14px; font: 600 26px/1 ui-monospace, Menlo, Consolas, monospace; color: #f2f6fb; text-shadow: 0 1px 3px #000; pointer-events: none; }
+  #ammo small { font-size: 14px; color: #9fb0c3; font-weight: 400; }
+  #hint { position: fixed; left: 0; right: 0; bottom: 12px; text-align: center; color: #94a6ba; font-size: 12px; pointer-events: none; }
+  #overlay { position: fixed; inset: 0; background: rgba(6, 9, 13, 0.72); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; cursor: pointer; z-index: 5; }
+  #overlay h1 { margin: 0; font-size: 26px; letter-spacing: 3px; font-weight: 700; }
+  #overlay p { margin: 0; color: #9fb0c3; font-size: 13px; max-width: 340px; }
+  #overlay.hidden { display: none; }
+  #err { position: fixed; top: 8px; right: 8px; max-width: 46%; padding: 6px 8px; background: rgba(120, 20, 20, 0.85); border-radius: 6px; font-size: 11px; display: none; white-space: pre-wrap; z-index: 6; }
+  #stick { position: fixed; left: 16px; bottom: 40px; width: 118px; height: 118px; border-radius: 50%; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16); display: none; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(255,255,255,0.24); border: 1px solid rgba(255,255,255,0.36); }
+  .tbtn { position: fixed; display: none; align-items: center; justify-content: center; border-radius: 50%; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.2); color: #dbe6f2; font: 600 12px/1 system-ui, sans-serif; pointer-events: auto; }
+  body.touch #stick, body.touch .tbtn { display: flex; }
+  #btn-fire { right: 18px; bottom: 92px; width: 84px; height: 84px; background: rgba(220, 70, 60, 0.28); }
+  #btn-ads { right: 110px; bottom: 46px; width: 56px; height: 56px; }
+  #btn-jump { right: 22px; bottom: 190px; width: 58px; height: 58px; }
+  #btn-reload { right: 112px; bottom: 140px; width: 58px; height: 58px; }
+  #btn-crouch { left: 148px; bottom: 44px; width: 58px; height: 58px; }
+  #btn-sprint { left: 148px; bottom: 118px; width: 58px; height: 58px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="hud">loading…</div>
+<div id="crosshair"><i id="ch-t"></i><i id="ch-b"></i><i id="ch-l"></i><i id="ch-r"></i><i id="ch-dot"></i></div>
+<div id="hitmarker"></div>
+<div id="ammo">30 <small>/ 90</small></div>
+<div id="hint">WASD · Shift sprint · Space jump · C crouch · R reload · RMB aim · LMB fire · V camera</div>
+<div id="overlay">
+  <h1>STRIKE 3D</h1>
+  <p>R&amp;D build 0.1 — test arena. Click / tap to lock the mouse and play.</p>
+</div>
+<div id="err"></div>
+<div id="stick"><div id="knob"></div></div>
+<div id="btn-fire" class="tbtn">FIRE</div>
+<div id="btn-ads" class="tbtn">AIM</div>
+<div id="btn-jump" class="tbtn">JUMP</div>
+<div id="btn-reload" class="tbtn">RELOAD</div>
+<div id="btn-crouch" class="tbtn">CROUCH</div>
+<div id="btn-sprint" class="tbtn">SPRINT</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

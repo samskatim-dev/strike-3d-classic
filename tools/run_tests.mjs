@@ -296,6 +296,101 @@ try {
   console.log('MOBILE FAIL', e.message);
 }
 
+
+// ---------- depot map + bots (T18 bots / T19 depot smoke) ----------
+try {
+  const { page: dp, errors: dErrors } = await openPage(`${BASE}index.html?auto=1&map=depot`, 1024, 576);
+  const dev = (fn, ...args) => dp.evaluate(fn, ...args);
+  const dsnap = () => dev(() => window.__game.debug.snapshot());
+  const dsimWait = async (sec) => {
+    const t0 = await dev(() => window.__game.state.time);
+    await dp.waitForFunction((t) => window.__game.state.time >= t, { timeout: 240000, polling: 30 }, t0 + sec);
+  };
+  await dp.waitForFunction('window.__game && window.__game.state.ready === true && !!window.__game.debug', { timeout: 180000 });
+  await sleep(800);
+  await dev(() => window.__game.debug.enable());
+  await dev(() => window.__game.debug.reset());
+  await dsimWait(0.4);
+
+  // ---- T19: depot smoke — map loads, nav + 4 bots present, 2 screenshots ----
+  const meta = await dev(() => {
+    const s = window.__game.debug.snapshot();
+    return { map: s.map, nav: s.nav, bots: s.bots, targets: s.targets.length, health: s.health, errors: s.errors || [] };
+  });
+
+  await dev(() => {
+    window.__game.debug.teleport(0, 22, 0);
+    window.__game.debug.look(0, -0.02);
+    window.__game.debug.botTeleport(0, 5, 12);
+  });
+  await dsimWait(0.15);
+  await dp.screenshot({ path: path.join(SHOTS, 'depot_1p.jpg'), type: 'jpeg', quality: 88 });
+  report.shots.push('depot_1p.jpg');
+
+  await dev(() => { window.__game.debug.teleport(0, 0, 0); window.__game.debug.setMode('top'); });
+  await dsimWait(0.35);
+  await dp.screenshot({ path: path.join(SHOTS, 'depot_bots.jpg'), type: 'jpeg', quality: 88 });
+  report.shots.push('depot_bots.jpg');
+  await dev(() => window.__game.debug.setMode('1p'));
+
+  const dErrs = [...(meta.errors || []), ...dErrors].filter((e) => !/favicon/i.test(e));
+  const shotsOk = fs.existsSync(path.join(SHOTS, 'depot_1p.jpg')) && fs.existsSync(path.join(SHOTS, 'depot_bots.jpg'));
+  check('depot', meta.map === 'depot' && dErrs.length === 0 && (meta.bots || []).length === 4 && !!meta.nav && meta.nav.ready === true && shotsOk && meta.targets === 3, {
+    map: meta.map, nav: meta.nav, bots: (meta.bots || []).length, targets: meta.targets,
+    health: meta.health, shots: shotsOk, errors: dErrs,
+  });
+
+  // ---- T18a: every bot moves >= 5 m in 6 sim seconds (navmesh/grid path following) ----
+  await dev(() => { window.__game.debug.reset(); window.__game.debug.teleport(26, 26, 0); });
+  await dsimWait(0.3);
+  const m0 = await dsnap();
+  await dsimWait(6.0);
+  const m1 = await dsnap();
+  const moves = (m1.bots || []).map((b) => {
+    const a = (m0.bots || []).find((x) => x.id === b.id) || { dist: 0 };
+    return { id: b.id, moved: +(b.dist - a.dist).toFixed(1), state: b.state, pathErrors: b.pathErrors };
+  });
+  const minMove = moves.length ? Math.min(...moves.map((m) => m.moved)) : 0;
+  check('botsMove', moves.length === 4 && minMove >= 5, { moves, minMove });
+
+  // ---- T18b: player shoots a bot until it dies, then the bot respawns ----
+  await dev(() => {
+    window.__game.debug.reset();
+    window.__game.debug.teleport(0, 22, 0);
+    window.__game.debug.look(0, 0);
+    window.__game.debug.botTeleport(0, 5, 14);
+  });
+  await dsimWait(0.15);
+  let killSnap = null;
+  for (let i = 0; i < 40; i++) {
+    await dev(() => window.__game.debug.aimAtBot(0, 'body'));
+    await dev(() => window.__game.debug.fire(true));
+    await dsimWait(0.09);
+    const s = await dsnap();
+    const b0 = (s.bots || []).find((b) => b.id === 0);
+    if (b0 && b0.alive === false) { killSnap = { i, b0, hits: s.hits, shots: s.shots, health: s.health }; break; }
+  }
+  await dev(() => window.__game.debug.fire(false));
+  const deadOk = !!killSnap && killSnap.b0.health === 0 && killSnap.b0.alive === false && killSnap.hits >= 1;
+  let respawned = null;
+  if (deadOk) {
+    await dsimWait(4.6);
+    const s2 = await dsnap();
+    const b0 = (s2.bots || []).find((b) => b.id === 0);
+    respawned = b0 ? { alive: b0.alive, health: b0.health } : null;
+  }
+  check('botKillRespawn', deadOk && !!respawned && respawned.alive === true && respawned.health === 100, {
+    kill: killSnap ? { iterations: killSnap.i, health: killSnap.b0.health, alive: killSnap.b0.alive, hits: killSnap.hits, shots: killSnap.shots } : null,
+    respawned,
+  });
+
+  report.depot = { nav: meta.nav, bots: (meta.bots || []).length, moves, errors: dErrs };
+  await dp.close();
+} catch (e) {
+  check('depot', false, { error: String((e && e.stack) || e) });
+  report.depot = { error: String((e && e.stack) || e) };
+}
+
 fs.writeFileSync(REPORT, JSON.stringify(report, null, 2));
 await browser.close();
 console.log('REPORT ok=' + report.ok);

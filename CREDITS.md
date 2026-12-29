@@ -13,6 +13,10 @@ not stored in this repository (`public/models/` is gitignored).
 | Animation Library — A11 Action and Death (20 clips) | `public/models/anims/a11-action-death.glb` | https://vinish.dev/free-3d-models/animation-library | vinish.dev | CC BY 4.0 |
 | Assault rifle (viewmodel) | `public/models/weapon.glb` | https://vinish.dev/free-3d-models/weapons ("Assault Rifle") | vinish.dev | CC BY 4.0 |
 
+All textures / materials (concrete, sandstone, limestone, wood, metal, painted metal, terracotta
+tile, asphalt, glass, foliage, lamp, sea) and the sky are generated procedurally in-engine
+(`src/gfx.js`) — no external texture assets. Map geometry (arena, depot, Beirut) is built in code.
+
 Credit line (CC BY 4.0):
 
 - "Sci-Fi Soldier", "Animation Library" and "Assault Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0. Modified: clip names remapped and combined in-engine, weapon re-oriented for first-person view.
@@ -21,4 +25,6 @@ Engines / libraries (MIT / Apache-2.0):
 
 - three.js 0.187.0 (MIT)
 - @dimforge/rapier3d-compat 0.21.0 (Apache-2.0)
+- recast-navigation 0.44.0 (MIT)
 - vite 8.4.6 (MIT)
+- puppeteer-core 23 (Apache-2.0, devDependency — CI tests + map previews only)

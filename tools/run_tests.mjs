@@ -263,6 +263,12 @@ try {
     note: 'SwiftShader (software) - relative only, not a phone GPU measurement',
   });
 
+  // ---- T20 gfx layer: procedural PBR materials, sky + PMREM environment, GTAO post pass ----
+  const gfxInfo = await ev(() => window.__game.state.gfx);
+  check('gfx', !!gfxInfo && gfxInfo.env === true && gfxInfo.materials >= 6 && gfxInfo.post === true && gfxInfo.quality === 'med', {
+    gfx: gfxInfo,
+  });
+
   const finalState = await snap();
   report.final = {
     clips: finalState.clipsFound.length, missing: finalState.missingClips,
@@ -297,6 +303,40 @@ try {
   console.log('MOBILE FAIL', e.message);
 }
 
+
+// ---------- map select UI (T21) ----------
+try {
+  const { page: sp, errors: sErrors } = await openPage(`${BASE}index.html`, 1024, 576);
+  await sp.waitForFunction('document.querySelectorAll("#map-select .map-card").length >= 3', { timeout: 60000 });
+  const cards = await sp.evaluate(() => Array.from(document.querySelectorAll('#map-select .map-card')).map((c) => {
+    const img = c.querySelector('img');
+    return {
+      id: c.dataset.map,
+      title: (c.querySelector('h2') || {}).textContent || '',
+      sub: (c.querySelector('.map-sub') || {}).textContent || '',
+      desc: (c.querySelector('p') || {}).textContent || '',
+      img: !!img && img.naturalWidth > 0,
+      imgSrc: img ? img.getAttribute('src') : '',
+      button: !!c.querySelector('button.map-play'),
+    };
+  }));
+  const ids = cards.map((c) => c.id);
+  const need = ['arena', 'depot', 'beirut'];
+  const beirutCard = cards.find((c) => c.id === 'beirut');
+  const uiOk = need.every((id) => ids.includes(id))
+    && cards.every((c) => c.button && c.title.length > 1 && c.sub.length > 1 && c.desc.length > 10 && c.img)
+    && !!beirutCard && /بيروت/.test(beirutCard.title) && /Beirut/.test(beirutCard.title) && /لبنان/.test(beirutCard.sub);
+  await sp.click('#map-select .map-card[data-map="beirut"] button.map-play');
+  await sp.waitForFunction('window.__game && window.__game.state.ready === true && window.__game.state.map === "beirut"', { timeout: 180000 });
+  const selState = await sp.evaluate(() => ({ map: window.__game.state.map, ready: window.__game.state.ready, errors: window.__game.state.errors || [] }));
+  const sErrs = [...sErrors, ...(selState.errors || [])].filter((e) => !/favicon/i.test(e));
+  check('mapSelect', uiOk && selState.map === 'beirut' && sErrs.length === 0, {
+    ids, uiOk, clickedMap: selState.map, cards, errors: sErrs,
+  });
+  await sp.close();
+} catch (e) {
+  check('mapSelect', false, { error: String((e && e.stack) || e) });
+}
 
 // ---------- depot map + bots (T18 bots / T19 depot smoke) ----------
 try {
@@ -390,6 +430,77 @@ try {
 } catch (e) {
   check('depot', false, { error: String((e && e.stack) || e) });
   report.depot = { error: String((e && e.stack) || e) };
+}
+
+// ---------- beirut map (T22): first Arabic identity map — loads, bots, collision, shots ----------
+try {
+  const { page: bp, errors: bErrors } = await openPage(`${BASE}index.html?auto=1&map=beirut`, 1024, 576);
+  const bdev = (fn, ...args) => bp.evaluate(fn, ...args);
+  const bsnap = () => bdev(() => window.__game.debug.snapshot());
+  const bwait = async (sec) => {
+    const t0 = await bdev(() => window.__game.state.time);
+    await bp.waitForFunction((t) => window.__game.state.time >= t, { timeout: 240000, polling: 30 }, t0 + sec);
+  };
+  await bp.waitForFunction('window.__game && window.__game.state.ready === true && !!window.__game.debug', { timeout: 180000 });
+  await sleep(800);
+  await bdev(() => window.__game.debug.enable());
+  await bdev(() => window.__game.debug.reset());
+  await bwait(0.4);
+
+  const bmeta = await bdev(() => {
+    const s = window.__game.debug.snapshot();
+    return { map: s.map, nav: s.nav, bots: s.bots, targets: s.targets.length, health: s.health, gfx: s.gfx, errors: s.errors || [] };
+  });
+
+  // shot 1: first-person view down the main street from the T spawn (Corniche)
+  await bdev(() => {
+    window.__game.debug.teleport(0, 21, 0);
+    window.__game.debug.look(0, -0.02);
+    window.__game.debug.botTeleport(0, 0, 9);
+  });
+  await bwait(0.2);
+  await bp.screenshot({ path: path.join(SHOTS, 'beirut_1p.jpg'), type: 'jpeg', quality: 88 });
+  report.shots.push('beirut_1p.jpg');
+
+  // shot 2: aerial overview from the sea side
+  await bdev(() => { window.__game.debug.setFreeCam(0, 30, 36, 0, -0.62); });
+  await bwait(0.2);
+  await bp.screenshot({ path: path.join(SHOTS, 'beirut_aerial.jpg'), type: 'jpeg', quality: 88 });
+  report.shots.push('beirut_aerial.jpg');
+  await bdev(() => { window.__game.debug.clearFreeCam(); });
+
+  // collision: walk east into the inner block face at x = 4.5 (building spans z 13..18)
+  await bdev(() => { window.__game.debug.teleport(2.0, 15, 0); window.__game.debug.look(-Math.PI / 2, 0); window.__game.debug.move(0, 1); });
+  await bwait(1.3);
+  const wall = await bsnap();
+  await bdev(() => window.__game.debug.move(0, 0));
+  await bwait(0.2);
+  const wallOk = wall.pos.x > 3.4 && wall.pos.x < 4.45;
+
+  // bots move through the lanes (3 sim seconds)
+  await bdev(() => { window.__game.debug.reset(); window.__game.debug.teleport(-27, 21, 0); });
+  await bwait(0.3);
+  const m0 = await bsnap();
+  await bwait(3.0);
+  const m1 = await bsnap();
+  const moves = (m1.bots || []).map((b) => {
+    const a = (m0.bots || []).find((x) => x.id === b.id) || { dist: 0 };
+    return { id: b.id, moved: +(b.dist - a.dist).toFixed(1), state: b.state, pathErrors: b.pathErrors };
+  });
+  const minMove = moves.length ? Math.min(...moves.map((m) => m.moved)) : 0;
+
+  const bErrs = [...(bmeta.errors || []), ...bErrors].filter((e) => !/favicon/i.test(e));
+  const shotsOk = fs.existsSync(path.join(SHOTS, 'beirut_1p.jpg')) && fs.existsSync(path.join(SHOTS, 'beirut_aerial.jpg'));
+  check('beirut', bmeta.map === 'beirut' && bErrs.length === 0 && (bmeta.bots || []).length === 4 && !!bmeta.nav && bmeta.nav.ready === true
+    && shotsOk && bmeta.targets === 3 && wallOk && moves.length === 4 && minMove >= 2.0 && !!bmeta.gfx && bmeta.gfx.env === true, {
+    map: bmeta.map, nav: bmeta.nav, bots: (bmeta.bots || []).length, targets: bmeta.targets,
+    wall: { x: wall.pos.x, z: wall.pos.z, ok: wallOk }, moves, minMove, gfx: bmeta.gfx, shots: shotsOk, errors: bErrs,
+  });
+  report.beirut = { nav: bmeta.nav, bots: (bmeta.bots || []).length, targets: bmeta.targets, moves, wall: wall.pos, gfx: bmeta.gfx };
+  await bp.close();
+} catch (e) {
+  check('beirut', false, { error: String((e && e.stack) || e) });
+  report.beirut = { error: String((e && e.stack) || e) };
 }
 
 fs.writeFileSync(REPORT, JSON.stringify(report, null, 2));

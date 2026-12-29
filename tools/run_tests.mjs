@@ -142,7 +142,8 @@ try {
   await ev(() => { window.__game.debug.teleport(8, 0.6, 0); window.__game.debug.look(0, 0); });
   await simWait(0.2);
   await ev(() => window.__game.debug.move(0, 1));
-  await simWait(2.4);
+  // 1.9 s: ~8.5 m from z=0.6 -> ~z=-7 (middle of the 6 m platform, top y=1.6); 2.4 s ran off the far edge
+  await simWait(1.9);
   const stairs = await snap();
   await ev(() => window.__game.debug.move(0, 0));
   await simWait(0.2);

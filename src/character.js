@@ -103,6 +103,7 @@ export class Player {
 
     const byName = new Map();
     for (const c of clips) if (!byName.has(c.name)) byName.set(c.name, c);
+    this.clipsByName = byName;
     this.clipsFound = [...byName.keys()];
 
     this.mixer = new THREE.AnimationMixer(model);
@@ -175,6 +176,7 @@ export class Player {
 
   update(dt, cmd) {
     // cmd: { moveX, moveY, sprint, crouch, jump, ads, yaw }
+    const W = CFG.weapon;
     this.crouching = !!cmd.crouch;
     this.aiming = !!cmd.ads;
     this.yaw = cmd.yaw;

@@ -21,8 +21,10 @@ Live: https://samskatim-dev.github.io/strike-3d/ — tests: `test_report.json`, 
       Fixes landed: tests wait on simulation time (state.time), weapon timers on sim clock,
       realDt for fps/frameCount, favicon data: (no 404), tests_shots committed, spread tuning
       (0.55°/shot, recover 4.0°/s), CI report commit is rebase-resilient + continue-on-error.
-- [ ] stage 4 groundwork NOT wired yet (src/nav.js recast-navigation 0.44 + grid fallback,
-      src/depot.js depot map, src/bots.js BotManager). Next: wire behind ?map=depot + tests T18/T19.
+- [x] stage 4 wired behind `?map=depot` (+ `?bots=1` enables bots on arena; default arena unchanged):
+      buildDepot, buildNav (recast-navigation 0.44 + grid fallback), BotManager (4 bots), weapon
+      onBotHit, player health HUD + respawn, top camera mode, tests T18 (bots move / kill / respawn)
+      + T19 (depot smoke + shots depot_1p.jpg / depot_bots.jpg). CI pending on first push.
 - [ ] visual quality pass (PBR materials factory, sky+PMREM env reflections, GTAO/AO, LOD, instancing)
 - [ ] map registry + map-select UI with real in-game preview screenshots (tools/map_previews.mjs)
 - [ ] Arabic identity maps: Beirut first (full), then Damascus, Amman, Riyadh, Cairo, Casablanca

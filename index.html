@@ -21,6 +21,7 @@
   #hitmarker:before, #hitmarker:after { content: ''; position: absolute; left: 12px; top: 0; width: 2px; height: 26px; background: #fff; transform: rotate(45deg); box-shadow: 0 0 2px #000; }
   #hitmarker:after { transform: rotate(-45deg); }
   #hitmarker.head:before, #hitmarker.head:after { background: #ffd24a; }
+  #health { position: fixed; left: 14px; bottom: 14px; font: 600 26px/1 ui-monospace, Menlo, Consolas, monospace; color: #f2f6fb; text-shadow: 0 1px 3px #000; pointer-events: none; }
   #ammo { position: fixed; right: 14px; bottom: 14px; font: 600 26px/1 ui-monospace, Menlo, Consolas, monospace; color: #f2f6fb; text-shadow: 0 1px 3px #000; pointer-events: none; }
   #ammo small { font-size: 14px; color: #9fb0c3; font-weight: 400; }
   #hint { position: fixed; left: 0; right: 0; bottom: 12px; text-align: center; color: #94a6ba; font-size: 12px; pointer-events: none; }
@@ -47,6 +48,7 @@
 <div id="crosshair"><i id="ch-t"></i><i id="ch-b"></i><i id="ch-l"></i><i id="ch-r"></i><i id="ch-dot"></i></div>
 <div id="hitmarker"></div>
 <div id="ammo">30 <small>/ 90</small></div>
+<div id="health">100</div>
 <div id="hint">WASD · Shift sprint · Space jump · C crouch · R reload · RMB aim · LMB fire · V camera</div>
 <div id="overlay">
   <h1>STRIKE 3D</h1>

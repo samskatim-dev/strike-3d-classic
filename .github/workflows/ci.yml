@@ -1,0 +1,87 @@
+name: strike-3d-ci
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Fetch character + animation clips + weapon (vinish.dev, CC BY 4.0)
+        run: |
+          set -e
+          mkdir -p public/models/anims
+          base=https://characters.vinish.dev
+          curl -fsSL "$base/premium-faceless-characters/scifi-soldier.glb" -o public/models/character.glb
+          curl -fsSL "$base/vd-humanoid/a1-locomotion.glb" -o public/models/anims/a1-locomotion.glb
+          curl -fsSL "$base/vd-humanoid/a2-idles.glb" -o public/models/anims/a2-idles.glb
+          curl -fsSL "$base/vd-humanoid/a4-jumps-climbing.glb" -o public/models/anims/a4-jumps-climbing.glb
+          curl -fsSL "$base/vd-humanoid/a8-weapon-combat.glb" -o public/models/anims/a8-weapon-combat.glb
+          curl -fsSL "$base/vd-humanoid/a11-action-death.glb" -o public/models/anims/a11-action-death.glb
+          curl -fsSL "https://models.vinish.dev/weapons/assault-rifle.glb" -o public/models/weapon.glb
+          ls -la public/models public/models/anims
+
+      - name: npm install (pinned stack)
+        run: npm install --no-audit --no-fund
+
+      - name: Vite build
+        run: npm run build
+
+      - name: Install puppeteer-core
+        run: |
+          mkdir -p /tmp/pt && cd /tmp/pt && npm init -y >/dev/null 2>&1 && npm i puppeteer-core@23 >/dev/null 2>&1
+          cp "$GITHUB_WORKSPACE/tools/run_tests.mjs" /tmp/pt/run_tests.mjs
+
+      - name: Serve dist on 8123
+        run: |
+          (cd "$GITHUB_WORKSPACE/dist" && nohup python3 -m http.server 8123 --bind 127.0.0.1 >/tmp/http.log 2>&1 &)
+          for i in $(seq 1 15); do curl -fsS http://127.0.0.1:8123/index.html >/dev/null && break; sleep 1; done
+
+      - name: Run browser tests (headless Chrome + SwiftShader)
+        env:
+          RND_ROOT: ${{ github.workspace }}
+          BASE_URL: http://127.0.0.1:8123/
+        run: node /tmp/pt/run_tests.mjs
+
+      - name: Commit report + screenshots
+        if: always()
+        run: |
+          git config user.name "pally-build"
+          git config user.email "actions@users.noreply.github.com"
+          git add test_report.json tests_shots || true
+          git diff --cached --quiet || git commit -m "strike: test report + screenshots [skip ci]"
+          git pull --rebase origin main || true
+          git push origin main
+
+      - name: Upload Pages artifact
+        if: success()
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

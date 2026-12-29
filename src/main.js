@@ -194,7 +194,7 @@ function makeDebug() {
     kill() { player.dead = true; },
     snapshot() { return JSON.parse(JSON.stringify(state)); },
     targetPos(id, part = 'body') {
-      const arena.targets.find((x) => x.id === id);
+      const t = arena.targets.find((x) => x.id === id);
       const m = part === 'head' ? t.head : t.body;
       const wp = new THREE.Vector3().setFromMatrixPosition(m.matrixWorld);
       return { x: wp.x, y: wp.y, z: wp.z };
@@ -225,7 +225,7 @@ function frame() {
   if (player && weapon) {
     // --- player physics + animation ---
     player.update(dt, {
-      moveX: cmd.moveX, moveY: cmd.moveZ, sprint: cmd.sprint, crouch: cmd.crouch,
+      moveX: cmd.moveX, moveY: cmd.moveY, sprint: cmd.sprint, crouch: cmd.crouch,
       jump: cmd.jump, ads: cmd.ads, yaw,
     });
     world.step();
@@ -272,7 +272,7 @@ function frame() {
     } else {
       fwdV.set(-Math.sin(yaw), 0, -Math.cos(yaw));
       camera.position.set(pp.x - fwdV.x * 3.4 + Math.cos(yaw) * 0.7, pp.y + 2.0, pp.z - fwdV.z * 3.4 - Math.sin(yaw) * 0.7);
-      tmpV.set(pp.x, pp.y + 1.25, p.z);
+      tmpV.set(pp.x, pp.y + 1.25, pp.z);
       camera.lookAt(tmpV);
       player.firstPersonHidden = false;
       weapon.root.visible = false;
@@ -329,7 +329,7 @@ function frame() {
   state.calls = renderer.info.render.calls;
   state.tris = renderer.info.render.triangles;
 
-  hudT = dt;
+  hudT += dt;
   if (hudT > 0.2) {
     hudT = 0;
     hud.textContent =

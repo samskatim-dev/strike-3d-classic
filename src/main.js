@@ -8,9 +8,14 @@ import { Player } from './character.js';
 import { Weapon } from './weapon.js';
 import { Input } from './input.js';
 import { Audio } from './audio.js';
+import { buildDepot } from './depot.js';
+import { buildNav } from './nav.js';
+import { BotManager } from './bots.js';
 
 const params = new URLSearchParams(location.search);
 const AUTO = params.get('auto') === '1';
+const MAP = params.get('map') === 'depot' ? 'depot' : 'arena';
+const BOTS = MAP === 'depot' || params.get('bots') === '1';
 
 const errors = [];
 const errBox = document.getElementById('err');
@@ -31,6 +36,7 @@ const state = {
   fps: 0, calls: 0, tris: 0, frameCount: 0, realTime: 0,
   shots: 0, hits: 0, headshots: 0, kills: 0,
   targets: [], clipsFound: [], missingClips: [], lastEvent: null,
+  map: MAP, nav: null, bots: [], health: 100, maxHealth: 100, deaths: 0,
 };
 window.__game = { state, errors, debug: null };
 
@@ -47,7 +53,7 @@ app.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x10151c);
-scene.fog = new THREE.Fog(0x10151c, 40, 110);
+scene.fog = MAP === 'depot' ? new THREE.Fog(0x10151c, 55, 170) : new THREE.Fog(0x10151c, 40, 110);
 
 const camera = new THREE.PerspectiveCamera(CFG.fov, window.innerWidth / window.innerHeight, 0.05, 240);
 camera.rotation.order = 'YXZ';
@@ -76,6 +82,8 @@ let player = null;
 let weapon = null;
 let arena = null;
 let world = null;
+let nav = null;
+let bots = null;
 
 let yaw = 0;
 let pitch = 0;
@@ -90,6 +98,35 @@ const hitmarkerEl = document.getElementById('hitmarker');
 const overlay = document.getElementById('overlay');
 const chT = document.getElementById('ch-t'), chB = document.getElementById('ch-b');
 const chL = document.getElementById('ch-l'), chR = document.getElementById('ch-r');
+const healthEl = document.getElementById('health');
+
+// ---- player health (damaged by bots) ----
+const MAX_HEALTH = 100;
+let health = MAX_HEALTH;
+let deaths = 0;
+let respawnAt = 0;
+
+function damagePlayer(dmg, botId) {
+  if (player.dead) return;
+  health = Math.max(0, health - dmg);
+  state.lastEvent = { type: 'playerHit', data: { bot: botId, damage: dmg, health }, t: state.time };
+  if (health <= 0) {
+    deaths++;
+    player.dead = true;
+    respawnAt = state.time + 2.0;
+    state.lastEvent = { type: 'playerDown', data: { bot: botId }, t: state.time };
+  }
+}
+
+function respawnPlayer() {
+  const sp = (arena && arena.spawn) || { x: 0, y: 0, z: 9 };
+  player.dead = false;
+  health = MAX_HEALTH;
+  respawnAt = 0;
+  player.teleport(sp.x, sp.z, sp.y || 0);
+  setLook(0, 0);
+  state.lastEvent = { type: 'playerRespawn', data: null, t: state.time };
+}
 
 if (AUTO) overlay.classList.add('hidden');
 if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
@@ -111,16 +148,18 @@ function showHitmarker(head) {
 async function boot() {
   await RAPIER.init();
   world = new RAPIER.World({ x: 0, y: CFG.gravity, z: 0 });
-  arena = buildArena(scene, world, RAPIER);
+  arena = MAP === 'depot' ? buildDepot(scene, world, RAPIER) : buildArena(scene, world, RAPIER);
 
   player = new Player({ scene, world, RAPIER, camera, baseUrl: document.baseURI });
   await player.load();
   player.firstPersonHidden = true;
+  if (arena.spawn) player.teleport(arena.spawn.x, arena.spawn.z, arena.spawn.y || 0);
   state.clipsFound = player.clipsFound;
   state.missingClips = player.missing;
 
   weapon = new Weapon({
     camera, scene, shootables: arena.shootables, targets: arena.targets, audio,
+    onBotHit: (id, part, dmg) => (bots ? bots.damage(id, part, dmg) : null),
     onEvent: (type, data) => {
       state.lastEvent = { type, data: data || null, t: state.time };
       if (type === 'hit') { showHitmarker(data.headshot); audio.hit(data.headshot); }
@@ -128,6 +167,26 @@ async function boot() {
     },
   });
   await weapon.load(document.baseURI);
+
+  if (BOTS) {
+    nav = await buildNav(arena.navBoxes);
+    state.nav = { ready: nav.ready, recast: nav.recast, error: nav.error };
+    bots = new BotManager({
+      scene, world, RAPIER, model: player.model, clips: player.clipsByName, nav,
+      waypoints: arena.waypoints || [],
+      onPlayerHit: (dmg, botId) => damagePlayer(dmg, botId),
+      onEvent: (type, data) => {
+        state.lastEvent = { type, data: data || null, t: state.time };
+        if (type === 'botKill') audio.kill();
+      },
+    });
+    const spawns = arena.botSpawns || [];
+    for (let i = 0; i < spawns.length; i++) {
+      const b = bots.add(i, spawns[i][0], spawns[i][1]);
+      weapon.shootables.push(b.body, b.head);
+    }
+    window.__game.bots = bots;
+  }
 
   state.targets = arena.targets.map((t) => ({ id: t.id, health: t.health, hits: t.hits, headshots: t.headshots, alive: t.alive }));
   state.ready = true;
@@ -185,8 +244,12 @@ function makeDebug() {
     },
     reset() {
       this.resetTargets();
-      player.teleport(0, 9, 0);
+      const sp = (arena && arena.spawn) || { x: 0, y: 0, z: 9 };
+      player.teleport(sp.x, sp.z, sp.y || 0);
       player.dead = false;
+      health = MAX_HEALTH;
+      respawnAt = 0;
+      if (bots) bots.reset();
       setLook(0, 0);
       state.lastEvent = null;
     },
@@ -199,6 +262,32 @@ function makeDebug() {
       const wp = new THREE.Vector3().setFromMatrixPosition(m.matrixWorld);
       return { x: wp.x, y: wp.y, z: wp.z };
     },
+    bots() { return bots ? bots.snapshot() : []; },
+    botPos(id, part = 'body') {
+      if (!bots) return null;
+      const b = bots.get(id);
+      if (!b) return null;
+      return { x: b.pos.x, y: b.pos.y + (part === 'head' ? 1.58 : 0.95), z: b.pos.z };
+    },
+    aimAtBot(id, part = 'body') {
+      if (!bots) return false;
+      const b = bots.get(id);
+      if (!b) return false;
+      aimAtPoint(b.pos.x, b.pos.y + (part === 'head' ? 1.58 : 0.95), b.pos.z);
+      return true;
+    },
+    botTeleport(id, x, z) {
+      if (!bots) return false;
+      const b = bots.get(id);
+      if (!b) return false;
+      b.pos.set(x, 0, z);
+      b.root.position.copy(b.pos);
+      b.path = []; b.pathIdx = 0; b.repath = 0; b.stepDist = 0; b.speed = 0;
+      b.body.position.set(x, 0.95, z);
+      b.head.position.set(x, 1.58, z);
+      return true;
+    },
+    navInfo() { return nav ? { ready: nav.ready, recast: nav.recast, error: nav.error } : null; },
   };
 }
 
@@ -218,6 +307,8 @@ function frame() {
   state.realTime = +(performance.now() / 1000).toFixed(3);
   state.frameCount++;
 
+  if (player && player.dead && respawnAt > 0 && state.time >= respawnAt) respawnPlayer();
+
   const cmd = input.sample();
   if (!AUTO && !paused) {
     yaw -= cmd.lookDX * CFG.sens;
@@ -232,6 +323,7 @@ function frame() {
     });
     world.step();
     player.postStep();
+    if (bots) bots.update(dt, player.root.position, player.collider);
 
     // --- weapon ---
     const shoot = weapon.update(dt, {
@@ -271,6 +363,12 @@ function frame() {
       camera.rotation.set(pitch, yaw, 0);
       player.firstPersonHidden = true;
       weapon.root.visible = true;
+    } else if (mode === 'top') {
+      camera.position.set(pp.x, 46, pp.z + 20);
+      tmpV.set(pp.x, 0, pp.z);
+      camera.lookAt(tmpV);
+      player.firstPersonHidden = false;
+      weapon.root.visible = false;
     } else {
       fwdV.set(-Math.sin(yaw), 0, -Math.cos(yaw));
       camera.position.set(pp.x - fwdV.x * 3.4 + Math.cos(yaw) * 0.7, pp.y + 2.0, pp.z - fwdV.z * 3.4 - Math.sin(yaw) * 0.7);
@@ -289,6 +387,7 @@ function frame() {
 
     // --- HUD ---
     ammoEl.innerHTML = `${weapon.mag} <small>/ ${weapon.reserve}</small>`;
+    if (healthEl) healthEl.textContent = Math.max(0, Math.round(health));
     const gap = 4 + weapon.spread * 3.2;
     chT.style.top = (-gap - 8) + 'px';
     chB.style.top = gap + 'px';
@@ -322,6 +421,10 @@ function frame() {
     state.headshots = weapon.stats.headshots;
     state.kills = arena.targets.filter((t) => !t.alive).length;
     state.mode = mode;
+    state.health = Math.round(health);
+    state.maxHealth = MAX_HEALTH;
+    state.deaths = deaths;
+    state.bots = bots ? bots.snapshot() : [];
     for (let i = 0; i < arena.targets.length; i++) {
       const t = arena.targets[i];
       state.targets[i] = { id: t.id, health: t.health, hits: t.hits, headshots: t.headshots, alive: t.alive };

@@ -1,45 +1,57 @@
-# STRIKE 3D — تقرير حالة تقني (2026-12-29)
+# STRIKE 3D — technical status (2026-12-29, after the visual + maps stage)
 
-## الخلاصة
-v0.1 صار **مختبَر ومباشر**: كل الاختبارات الـ17 ناجحة (`test_report.json` → `ok: true`)، والـ CI ينشر على
-GitHub Pages (https://samskatim-dev.github.io/strike-3d/). النسخة الحالية: arena + لاعب + سلاح + اختبارات.
+## Summary
+Build is tested and live: GitHub Pages https://samskatim-dev.github.io/strike-3d/.
+Maps: `arena` (test, default for `?auto=1`), `depot` (bots), `beirut` (first Arabic identity map).
+Play flow: open the page → map-select screen (real preview cards) → pick → `?map=<id>` → click to lock mouse.
+Automated: headless-Chrome suite (`tools/run_tests.mjs`, sim-clock waits) + map preview generator
+(`tools/map_previews.mjs`); report in `test_report.json`, shots in `tests_shots/`, previews in `public/previews/`.
 
-## ما الذي يعمل (نقاط قوة)
-- **اللاعب:** Rapier KinematicCharacterController: مشي 4.6، ركض 6.3، انحناء 1.7، قفز 6.6، سلم (autostep 0.42)،
-  منحدرات 50°، تصادم مع الجدران (توقف عند 29.13 مقابل الجدار 29.5).
-- **الأنيميشن:** 70 كليب GLB (Sci-Fi Soldier، 65 عظمة) مع AnimationMixer وcrossfade 0.14s وgait-sync للسرعة:
-  idle/run/sprint/crouchWalk/jump/fall/land/reload/death.
-- **السلاح:** hitscan + spread cone + recoil (spring recovery) + 30/90 ذخيرة + إعادة تلقيم 2.6s + headshot x2.6 +
-  رشقات أثرية (decals/sparks) + صوت مركّب WebAudio + viewmodel GLB مع ADS (FOV 75→50).
-- **الاختبار الآلي:** سائق headless-Chrome (`tools/run_tests.mjs`) يعتمد على **زمن المحاكاة** (`state.time`)
-  لا على زمن الجدار → نتائج ثابتة مهما كانت سرعة الرندر (SwiftShader). 17 اختبار + صفحة موبايل 844×390 + لقطات.
-- **CI:** يجلب الأصول (CC BY 4.0) → build → اختبار → commit للتقرير واللقطات (مع rebase resilience) → نشر Pages.
-  زمن التشغيل ≈ 1.5 دقيقة، صفر أخطاء console.
+## What works
+- **Player / weapon / animation** — unchanged from v0.1 (Rapier character controller, 70 GLB clips,
+  hitscan, recoil/spread, reload, ADS, headshots, death).
+- **Bots** — NavMesh (recast-navigation 0.44, grid A* fallback), 4 bots on depot and beirut.
+- **Graphics layer (`src/gfx.js`)**
+  - procedural PBR materials: 8 textured (concrete, sandstone, limestone, wood, metal, painted metal,
+    terracotta tile, asphalt) + 4 plain (glass, foliage, lamp, sea); 256² albedo/normal/roughness/AO per
+    textured material;
+  - sky: equirect gradient canvas + sun glow + optional clouds → `scene.background`, and PMREM
+    (`PMREMGenerator.fromEquirectangular`) → `scene.environment` (reflections on glass/metal/sea);
+  - presets: `dusk` (arena), `depot`, `beirut` (bright coast day): sun/hemi colour+intensity, fog, exposure,
+    shadow frustum half-size (26 / 30 / 38 m), sun direction used for shadow follow;
+  - GTAO ambient occlusion via EffectComposer (RenderPass → GTAOPass → OutputPass), `?q=low|med|high`
+    (low = no post, med = 8 samples, high = 16); fallback to direct render if the pass fails
+    (`state.gfx.post` / `state.gfx.error`);
+  - geometry: metric `boxUV` (same texel density on every box), `scaleUV` for planes,
+    merged geometry per material (beirut), InstancedMesh (windows, shutters, rails, lamp parts),
+    THREE.LOD palms (hi detail 0–34 m, low beyond).
+- **Map registry** — `src/maps/registry.js` (id, city/cityEn, country/countryEn, flag, mode, players,
+  description, palette, preview path, env preset, lanes) + `src/maps/index.js` (builder wiring).
+  Add a map: metadata entry + `src/maps/<id>.js` + one line in BUILDERS.
+- **Map-select UI** — `#map-select` grid: preview image (real in-game shot; falls back to palette
+  gradient if missing), flag, city + English name, country + mode, description, Play button.
+- **Symbolic Beirut map** — 60×51 m playable area: 3 lanes (A west alley / B main street under the
+  triple arches / C east street) + 3 cross alleys; T spawn on the Corniche (z=21), CT spawn in the
+  north yard (z=-22); 16 building blocks + gate building; ~230 instanced windows, ~40% with wooden
+  shutters, 24 balconies with iron railings; 5 lamp posts, 4 palms, 14 barriers, 10 crates, 3 dummies.
 
-## نقاط ضعف ومشاكل معروفة (بصراحة)
-1. **الانحناء شكلي:** الكبسولة لا تتغير (لا مرور تحت فتحة منخفضة).
-2. **منظور أول بلا أذرع:** الجسم يختفي في 1p والـ viewmodel هو البندقية بس؛ اتجاه/تموضع البندقية لم يراجع بصريًا
-   بعد (يحتاج لقطة قريبة).
-3. **الأنيميشن كامل الجسم:** لا فصل upper/lower body (الذراعان يتأرجحان أثناء المشي حتى مع البندقية).
-4. **سلاح واحد فقط** (بندقية هجومية؛ النماذج الأخرى تحتاج روابط أصول مؤكدة).
-5. **الخريطة الحالية = ساحة اختبار** (مكعبات/جدران/منصات + 3 دمى)، خاماتها إجرائية بسيطة (ليست PBR maps)،
-   بلا AO/انعكاسات/سماء/LOD/instancing.
-6. **لا بوتات ولا NavMesh مفعل بعد:** `src/nav.js` (recast-navigation 0.44 + شبكة A* احتياطية)،
-   `src/depot.js` (خريطة مستودع)، `src/bots.js` — مكتوبة كأساس للمرحلة 4 لكنها **غير موصولة** بـ main.js
-   حتى تختبر (حتى لا نكسر ما يعمل).
-7. **الأداء:** القياس على SwiftShader (برمجي) = 7–13 fps وهي نسبة نسبية فقط؛ لا قياس على GPU موبايل حقيقي بعد.
-   حجم الـ JS المضغوط ≈ 1.85MB (three + rapier wasm).
-8. **اللمس على الموبايل:** الصفحة تمر في 844×390 لكن أزرار اللمس/العصا لم تختبر بلمس فعلي.
-9. **لا مولتي بلاير/لوبي ولا اقتصاد/ترسانة** بعد.
+## Known gaps (honest)
+1. **No texture compression/simplification yet** — three + rapier wasm JS ≈ same as before; textures
+   are generated at runtime (no download), geometry is merged/instanced but building blocks are boxes.
+2. **GTAO cost** — the AO pass drops headless SwiftShader from ~9.5 to ~1.5–2 wall fps; on a phone GPU
+   it should be far cheaper. `?q=low` disables it. No real-phone measurement yet.
+3. **Beirut is single-level** — no interiors, no roof access, balconies decorative (no colliders).
+4. **Crouch capsule** still not resized; **first person has no arms rig**; single weapon.
+5. **Bots** are the same simple patrol/chase AI as stage 4 (no team logic, 1v4 only).
+6. **No multiplayer/lobby**, no economy/arsenal.
+7. `aoMap` textures are generated but not bound (needs uv1); scene AO comes from the GTAO pass.
+8. Preview images: 1024×576 JPEG q86, 3 poses per map (primary + `_b` + `_c`); the card uses the primary.
 
-## نسخة احتياطية
-- تاريخ git هو النسخة الاحتياطية: `main` @ commit **94310cf** (v0.1 مختبَر).
-- فرع احتياطي: `backup/v0.1-verified` (مرجع ثابت لهذه الحالة قبل أي تطوير بصري/خرائط).
-- الأصول (public/models) تجلب وقت الـ CI من vinish.dev وليست في git (توثيقها في CREDITS.md).
+## Files added/changed in this stage
+- new: `src/gfx.js`, `src/mapselect.js`, `src/maps/registry.js`, `src/maps/index.js`,
+  `src/maps/beirut.js`, `tools/map_previews.mjs`
+- changed: `src/main.js`, `src/arena.js`, `src/depot.js`, `index.html`, `tools/run_tests.mjs`,
+  `package.json` (puppeteer-core devDependency), `.github/workflows/ci.yml`
 
-## ملفات جاهزة للمرحلة القادمة (غير موصولة)
-- `src/nav.js` — buildNav (recast-navigation 0.44 `generateSoloNavMesh` + NavMeshQuery.computePath،
-  وفشل WASM ⇒ fallback شبكة 0.5m A* مع string-pull).
-- `src/depot.js` — خريطة مستودع 60×60 (مستودع + رصيف تحميل + منحدر + رفوف + حاويات + حواجز + صناديق + 3 دمى)
-  مع `navBoxes`, `botSpawns`, `waypoints`.
-- `src/bots.js` — BotManager: استنساخ الشخصية، تتبع مسار NavMesh، رؤية LOS عبر Rapier ray، اشتباك/قتل/إعادة ظهور.
+## Backup
+- `main` history; branch `backup/v0.1-verified` (pre-visual/pre-maps state).

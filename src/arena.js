@@ -1,48 +1,23 @@
 // STRIKE 3D — empty test arena: ground, walls, ramp, stairs, platforms, cover,
 // and static target dummies (head + body hit zones) used by the automated tests.
+// Materials come from the shared PBR factory (gfx.js): albedo + normal + roughness maps.
 import * as THREE from 'three';
+import { boxUV, scaleUV } from './gfx.js';
 
-function concreteTexture() {
-  const c = document.createElement('canvas');
-  c.width = 256; c.height = 256;
-  const g = c.getContext('2d');
-  g.fillStyle = '#3d4249';
-  g.fillRect(0, 0, 256, 256);
-  // subtle noise
-  for (let i = 0; i < 2600; i++) {
-    const v = 48 + Math.floor(Math.random() * 26);
-    g.fillStyle = `rgb(${v},${v + 3},${v + 7})`;
-    g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
-  }
-  // tile seams every 64 px
-  g.strokeStyle = 'rgba(20,22,26,0.55)';
-  g.lineWidth = 2;
-  for (let i = 0; i <= 256; i += 64) {
-    g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke();
-    g.beginPath(); g.moveTo(0, i); g.lineTo(256, i); g.stroke();
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
-
-export function buildArena(scene, world, RAPIER) {
+export function buildArena(scene, world, RAPIER, gfx) {
   const shootables = [];
   const targets = [];
   const colliders = [];
+  const navBoxes = [];
 
-  const floorTex = concreteTexture();
-  floorTex.repeat.set(40, 40);
-
-  const matFloor = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.96, metalness: 0.02 });
-  const matWall = new THREE.MeshStandardMaterial({ color: 0x5b616a, roughness: 0.9, metalness: 0.05 });
-  const matBlock = new THREE.MeshStandardMaterial({ color: 0x6e6a5f, roughness: 0.85, metalness: 0.05 });
-  const matRamp = new THREE.MeshStandardMaterial({ color: 0x4e5a66, roughness: 0.8, metalness: 0.1 });
+  const matFloor = gfx.material('concrete');
+  const matWall = gfx.material('concrete', 0xe6eef6);
+  const matBlock = gfx.material('concrete', 0xf0e2c6);
+  const matRamp = gfx.material('metal', 0xb9c8d8);
+  const matCrate = gfx.material('wood');
 
   function addBox(x, y, z, w, h, d, mat, opts = {}) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    const mesh = new THREE.Mesh(boxUV(w, h, d, mat.userData.tile || 2.5), mat);
     mesh.position.set(x, y, z);
     if (opts.rx) mesh.rotation.x = opts.rx;
     mesh.castShadow = true;
@@ -59,12 +34,16 @@ export function buildArena(scene, world, RAPIER) {
       }
       const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
       colliders.push(world.createCollider(desc, body));
+      navBoxes.push({ x, y, z, w, h, d, rx: opts.rx || 0 });
     }
     return mesh;
   }
 
   // ---- ground ----
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), matFloor);
+  const ground = new THREE.Mesh(
+    scaleUV(new THREE.PlaneGeometry(80, 80), 80 / (matFloor.userData.tile || 4), 80 / (matFloor.userData.tile || 4)),
+    matFloor
+  );
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   ground.name = 'ground';
@@ -73,9 +52,10 @@ export function buildArena(scene, world, RAPIER) {
   {
     const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     colliders.push(world.createCollider(RAPIER.ColliderDesc.cuboid(40, 0.5, 40).setTranslation(0, -0.5, 0), body));
+    navBoxes.push({ x: 0, y: -0.5, z: 0, w: 80, h: 1, d: 80, rx: 0 });
   }
 
-  // ---- outer walls (4 m tall) ----
+  // ---- outer walls (4 m tall, 0.5 m half thickness) ----
   addBox(0, 2, -30, 61, 4, 1, matWall, { name: 'wall_n' });
   addBox(0, 2, 30, 61, 4, 1, matWall, { name: 'wall_s' });
   addBox(-30, 2, 0, 1, 4, 61, matWall, { name: 'wall_w' });
@@ -91,7 +71,7 @@ export function buildArena(scene, world, RAPIER) {
   // ---- stairs (x = +8, 8 steps of 0.2 m rising toward -Z, from z=0 to z=-3.2) ----
   for (let i = 0; i < 8; i++) {
     const h = 0.2 * (i + 1);
-    addBox(8, h / 2, -0.2 - 0.4 * i, 3, h, 0.4, matBlock, { name: `step_${i}` });
+    addBox(8, h / 2, -0.2 - 0.4 * i, 3, 0.4 >= 0.2 ? h : h, 0.4, matBlock, { name: `step_${i}` });
   }
   // ---- platform behind the stairs (top at y = 1.6) ----
   addBox(8, 0.8, -6.2, 6, 1.6, 6, matBlock, { name: 'platform_stairs' });
@@ -107,7 +87,7 @@ export function buildArena(scene, world, RAPIER) {
     [-4.5, 0, -3, 0.8, 2.4, 0.8],
   ];
   for (const [x, _, z, w, h, d] of crates) {
-    addBox(x, h / 2, z, w, h, d, matBlock);
+    addBox(x, h / 2, z, w, h, d, matCrate);
   }
 
   // ---- pillars ----
@@ -176,5 +156,15 @@ export function buildArena(scene, world, RAPIER) {
     }
   }
 
-  return { shootables, targets, colliders, resetTargets, ground, spawn: new THREE.Vector3(0, 0, 9) };
+  return {
+    name: 'arena', shootables, targets, colliders, resetTargets, ground, navBoxes,
+    spawn: new THREE.Vector3(0, 0, 9),
+    botSpawns: [[0, -8], [10, -8], [-10, -8]],
+    waypoints: [[0, 0, 9], [0, 0, -8], [10, 0, 0], [-10, 0, 0], [6, 0, 8], [-6, 0, 8], [-8, 0, -12], [8, 0, -12], [-8, 0, -12.5]],
+    previews: [
+      { x: 0, y: 1.75, z: 12, yaw: 0, pitch: -0.03 },
+      { x: 0, y: 26, z: 30, yaw: 0, pitch: -0.72 },
+      { x: 12, y: 2.0, z: 6, yaw: 0.9, pitch: -0.06 },
+    ],
+  };
 }

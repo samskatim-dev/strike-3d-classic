@@ -2,70 +2,28 @@
 // racks), shipping containers, concrete barriers and crates. Same interface as arena.js so the
 // game, bots and tests can run on either map. Also exposes `navBoxes` for the NavMesh builder.
 import * as THREE from 'three';
+import { boxUV, scaleUV } from './gfx.js';
 
-function concreteTexture() {
-  const c = document.createElement('canvas');
-  c.width = 256; c.height = 256;
-  const g = c.getContext('2d');
-  g.fillStyle = '#4a4f55';
-  g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 2600; i++) {
-    const v = 56 + Math.floor(Math.random() * 28);
-    g.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
-    g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
-  }
-  g.strokeStyle = 'rgba(20,22,26,0.5)';
-  g.lineWidth = 2;
-  for (let i = 0; i <= 256; i += 64) {
-    g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke();
-    g.beginPath(); g.moveTo(0, i); g.lineTo(256, i); g.stroke();
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
-
-function corrugatedTexture(base, ridge) {
-  const c = document.createElement('canvas');
-  c.width = 64; c.height = 64;
-  const g = c.getContext('2d');
-  g.fillStyle = base;
-  g.fillRect(0, 0, 64, 64);
-  for (let x = 0; x < 64; x += 8) {
-    g.fillStyle = ridge;
-    g.fillRect(x, 0, 3, 64);
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-export function buildDepot(scene, world, RAPIER) {
+export function buildDepot(scene, world, RAPIER, gfx) {
   const shootables = [];
   const targets = [];
   const colliders = [];
   const navBoxes = [];
 
-  const floorTex = concreteTexture();
-  floorTex.repeat.set(30, 30);
-
-  const matFloor = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.95, metalness: 0.03 });
-  const matWall = new THREE.MeshStandardMaterial({ color: 0x666c73, roughness: 0.9, metalness: 0.05 });
-  const matWare = new THREE.MeshStandardMaterial({ map: corrugatedTexture('#5c646d', '#6f7883'), roughness: 0.75, metalness: 0.25 });
-  const matRack = new THREE.MeshStandardMaterial({ color: 0x3f4c58, roughness: 0.6, metalness: 0.4 });
-  const matCrate = new THREE.MeshStandardMaterial({ color: 0x7a623f, roughness: 0.85, metalness: 0.02 });
-  const matBarrier = new THREE.MeshStandardMaterial({ color: 0x8b8a80, roughness: 0.92 });
+  const matFloor = gfx.material('concrete');
+  const matWall = gfx.material('concrete', 0xe2e8f0);
+  const matWare = gfx.material('paintedMetal', 0x9fb0c2);
+  const matRack = gfx.material('metal');
+  const matCrate = gfx.material('wood');
+  const matBarrier = gfx.material('concrete', 0xf2eee4);
   const containerMats = {
-    blue: new THREE.MeshStandardMaterial({ map: corrugatedTexture('#2f4f6e', '#3d6285'), roughness: 0.7, metalness: 0.25 }),
-    red: new THREE.MeshStandardMaterial({ map: corrugatedTexture('#7f3129', '#973c33'), roughness: 0.7, metalness: 0.25 }),
-    rust: new THREE.MeshStandardMaterial({ map: corrugatedTexture('#7a5836', '#8d6742'), roughness: 0.8, metalness: 0.2 }),
+    blue: gfx.material('paintedMetal', 0x4f7fae),
+    red: gfx.material('paintedMetal', 0x9c4a40),
+    rust: gfx.material('paintedMetal', 0xb07a4a),
   };
 
   function addBox(x, y, z, w, h, d, mat, opts = {}) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    const mesh = new THREE.Mesh(boxUV(w, h, d, mat.userData.tile || 2.5), mat);
     mesh.position.set(x, y, z);
     if (opts.rx) mesh.rotation.x = opts.rx;
     if (opts.ry) mesh.rotation.y = opts.ry;
@@ -89,7 +47,10 @@ export function buildDepot(scene, world, RAPIER) {
   }
 
   // ---- ground + perimeter walls (60 x 60) ----
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), matFloor);
+  const ground = new THREE.Mesh(
+    scaleUV(new THREE.PlaneGeometry(60, 60), 60 / (matFloor.userData.tile || 4), 60 / (matFloor.userData.tile || 4)),
+    matFloor
+  );
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   ground.name = 'ground';
@@ -229,6 +190,11 @@ export function buildDepot(scene, world, RAPIER) {
       [0, 0, 22], [0, 0, 6], [14, 0, 6], [16, 0, -10], [2, 0, -22],
       [-12, 0, -4], [-12, 0, -8], [-13, 0, -12], [-13, 0, -22], [-18, 0, -10],
       [20, 0, -12], [24, 0, 0], [14, 0, 24], [-16, 0, 22],
+    ],
+    previews: [
+      { x: 0, y: 1.75, z: 24, yaw: 0, pitch: -0.03 },
+      { x: 0, y: 30, z: 34, yaw: 0, pitch: -0.75 },
+      { x: -12, y: 1.75, z: -2, yaw: 0, pitch: -0.02 },
     ],
   };
 }

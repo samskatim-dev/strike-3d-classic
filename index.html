@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>STRIKE 3D - R&amp;D build 0.1</title>
+<title>STRIKE 3D</title>
 <link rel="icon" href="data:,">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0e12; color: #e8eef5; font: 13px/1.4 system-ui, -apple-system, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -40,6 +40,23 @@
   #btn-reload { right: 112px; bottom: 140px; width: 58px; height: 58px; }
   #btn-crouch { left: 148px; bottom: 44px; width: 58px; height: 58px; }
   #btn-sprint { left: 148px; bottom: 118px; width: 58px; height: 58px; }
+  #map-select { position: fixed; inset: 0; z-index: 10; display: none; flex-direction: column; align-items: center; gap: 14px; padding: 22px 16px 30px; overflow-y: auto; background: radial-gradient(circle at 50% 0%, #1a2634, #070a0e 72%); touch-action: pan-y; }
+  #map-select header { text-align: center; }
+  #map-select h1 { margin: 0; font-size: 26px; letter-spacing: 4px; font-weight: 700; }
+  #map-select header p { margin: 4px 0 0; color: #93a5b8; font-size: 13px; }
+  #map-select .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 14px; width: 100%; max-width: 1100px; }
+  .map-card { background: #111821; border: 1px solid #223142; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; cursor: pointer; transition: transform .12s, border-color .12s; }
+  .map-card:hover { transform: translateY(-2px); border-color: #4d7ea8; }
+  .map-thumb { position: relative; aspect-ratio: 16 / 9; background: linear-gradient(135deg, var(--palette, #33414f), #0b1016); }
+  .map-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .map-flag { position: absolute; top: 8px; left: 8px; font-size: 22px; filter: drop-shadow(0 1px 2px #000); }
+  .map-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .map-body h2 { margin: 0; font-size: 18px; font-weight: 700; }
+  .map-body h2 .en { font-size: 13px; font-weight: 400; color: #8fa4b8; margin-inline-start: 6px; }
+  .map-sub { font-size: 12px; color: #9fb6cc; }
+  .map-body p { margin: 0; font-size: 12px; color: #b8c6d4; line-height: 1.55; flex: 1; }
+  .map-play { margin-top: 6px; padding: 9px 12px; border: 0; border-radius: 8px; background: #2c6ea8; color: #fff; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+  .map-play:hover { background: #3a86c8; }
 </style>
 </head>
 <body>
@@ -53,6 +70,13 @@
 <div id="overlay">
   <h1>STRIKE 3D</h1>
   <p>R&amp;D build 0.1 — test arena. Click / tap to lock the mouse and play.</p>
+</div>
+<div id="map-select">
+  <header>
+    <h1>STRIKE 3D</h1>
+    <p>اختر الخريطة · Choose a map</p>
+  </header>
+  <div class="cards"></div>
 </div>
 <div id="err"></div>
 <div id="stick"><div id="knob"></div></div>

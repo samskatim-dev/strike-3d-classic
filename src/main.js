@@ -3,19 +3,24 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { CFG } from './config.js';
-import { buildArena } from './arena.js';
 import { Player } from './character.js';
 import { Weapon } from './weapon.js';
 import { Input } from './input.js';
 import { Audio } from './audio.js';
-import { buildDepot } from './depot.js';
+import { Gfx } from './gfx.js';
+import { getMapMeta, buildMap, hasMap } from './maps/index.js';
+import { initMapSelect } from './mapselect.js';
 import { buildNav } from './nav.js';
 import { BotManager } from './bots.js';
 
 const params = new URLSearchParams(location.search);
 const AUTO = params.get('auto') === '1';
-const MAP = params.get('map') === 'depot' ? 'depot' : 'arena';
-const BOTS = MAP === 'depot' || params.get('bots') === '1';
+const MAP_PARAM = params.get('map');
+const MAP = MAP_PARAM && hasMap(MAP_PARAM) ? MAP_PARAM : 'arena';
+const MAP_META = getMapMeta(MAP);
+const BOTS = MAP === 'depot' || MAP === 'beirut' || params.get('bots') === '1';
+const QUALITY = params.get('q') || 'med';
+const SHOW_MAP_SELECT = !AUTO && !MAP_PARAM;
 
 const errors = [];
 const errBox = document.getElementById('err');
@@ -37,6 +42,7 @@ const state = {
   shots: 0, hits: 0, headshots: 0, kills: 0,
   targets: [], clipsFound: [], missingClips: [], lastEvent: null,
   map: MAP, nav: null, bots: [], health: 100, maxHealth: 100, deaths: 0,
+  gfx: null,
 };
 window.__game = { state, errors, debug: null };
 
@@ -49,17 +55,21 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
+renderer.info.autoReset = false; // manual reset so HUD/perf counts cover every composer pass
 app.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x10151c);
-scene.fog = MAP === 'depot' ? new THREE.Fog(0x10151c, 55, 170) : new THREE.Fog(0x10151c, 40, 110);
 
-const camera = new THREE.PerspectiveCamera(CFG.fov, window.innerWidth / window.innerHeight, 0.05, 240);
+const camera = new THREE.PerspectiveCamera(CFG.fov, window.innerWidth / window.innerHeight, 0.05, 260);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
 
-scene.add(new THREE.HemisphereLight(0xc4d6ff, 0x2a2f26, 1.05));
+// graphics layer: procedural PBR materials, sky + PMREM reflections, GTAO post pass
+const gfx = new Gfx({ renderer, scene, camera });
+gfx.setQuality(QUALITY);
+
+const hemi = new THREE.HemisphereLight(0xc4d6ff, 0x2a2f26, 1.0);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0d8, 2.6);
 sun.position.set(18, 28, 14);
 sun.castShadow = true;
@@ -74,6 +84,7 @@ sun.shadow.bias = -0.0006;
 sun.shadow.normalBias = 0.03;
 scene.add(sun);
 scene.add(sun.target);
+const preset = gfx.applyPreset(MAP_META.env || 'dusk', { scene, sun, hemi, renderer });
 
 // ---------- boot ----------
 const input = new Input(renderer.domElement);
@@ -91,6 +102,7 @@ let recoilAccum = 0;
 let eyeY = CFG.eyeHeight;
 let mode = '1p';
 let paused = false;
+let freeCam = null;
 
 const hud = document.getElementById('hud');
 const ammoEl = document.getElementById('ammo');
@@ -148,7 +160,7 @@ function showHitmarker(head) {
 async function boot() {
   await RAPIER.init();
   world = new RAPIER.World({ x: 0, y: CFG.gravity, z: 0 });
-  arena = MAP === 'depot' ? buildDepot(scene, world, RAPIER) : buildArena(scene, world, RAPIER);
+  arena = buildMap(MAP, scene, world, RAPIER, gfx);
 
   player = new Player({ scene, world, RAPIER, camera, baseUrl: document.baseURI });
   await player.load();
@@ -189,6 +201,7 @@ async function boot() {
   }
 
   state.targets = arena.targets.map((t) => ({ id: t.id, health: t.health, hits: t.hits, headshots: t.headshots, alive: t.alive }));
+  state.gfx = gfx.info();
   state.ready = true;
   requestAnimationFrame(frame);
 }
@@ -288,6 +301,10 @@ function makeDebug() {
       return true;
     },
     navInfo() { return nav ? { ready: nav.ready, recast: nav.recast, error: nav.error } : null; },
+    setFreeCam(x, y, z, cyaw, cpitch) { freeCam = { x, y, z, yaw: cyaw, pitch: cpitch }; overlay.classList.add('hidden'); },
+    clearFreeCam() { freeCam = null; },
+    previewPoses() { return arena.previews || []; },
+    gfxInfo() { return gfx.info(); },
   };
 }
 
@@ -378,9 +395,18 @@ function frame() {
       weapon.root.visible = false;
     }
 
-    // shadow follows the player
-    sun.position.set(pp.x + 18, 28, pp.z + 14);
-    sun.target.position.set(pp.x, 0, pp.z);
+    // free camera (preview screenshots) overrides the player camera
+    if (freeCam) {
+      camera.position.set(freeCam.x, freeCam.y, freeCam.z);
+      camera.rotation.set(freeCam.pitch, freeCam.yaw, 0);
+      player.firstPersonHidden = true;
+      weapon.root.visible = false;
+    }
+
+    // shadow follows the player (or the free camera)
+    const focus = freeCam || pp;
+    sun.position.set(focus.x + preset.sunDir[0], preset.sunDir[1], focus.z + preset.sunDir[2]);
+    sun.target.position.set(focus.x, 0, focus.z);
 
     // --- animation (needs the updated state) ---
     player.updateAnimation(dt);
@@ -395,7 +421,8 @@ function frame() {
     chR.style.left = gap + 'px';
   }
 
-  renderer.render(scene, camera);
+  renderer.info.reset();
+  gfx.render();
 
   // --- state snapshot ---
   fpsAcc += realDt; fpsFrames++;
@@ -449,16 +476,21 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  gfx.setSize(window.innerWidth, window.innerHeight);
 });
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyV') mode = mode === '1p' ? '3p' : '1p';
   if (e.code === 'Escape' && AUTO) paused = true;
 });
 
-boot().then(() => {
-  window.__game.debug = makeDebug();
-  window.__game.state.booted = true;
-}).catch((e) => {
-  state.error = String((e && e.stack) || e);
-  reportError(state.error);
-});
+if (SHOW_MAP_SELECT) {
+  initMapSelect();
+} else {
+  boot().then(() => {
+    window.__game.debug = makeDebug();
+    window.__game.state.booted = true;
+  }).catch((e) => {
+    state.error = String((e && e.stack) || e);
+    reportError(state.error);
+  });
+}

@@ -1,5 +1,5 @@
 {
-  "when": "2026-12-29T19:31:05.585Z",
+  "when": "2026-12-29T19:36:35.797Z",
   "browser": "Chrome/159.0.8154.58",
   "gpu": null,
   "ok": true,
@@ -16,7 +16,7 @@
     },
     "walk": {
       "ok": true,
-      "dist": 5.39,
+      "dist": 5.55,
       "speed": 4.6,
       "anim": "run"
     },
@@ -28,8 +28,8 @@
     },
     "jump": {
       "ok": true,
-      "y0": 0.01,
-      "yMid": 0.831,
+      "y0": 0.006,
+      "yMid": 0.776,
       "animMid": "fall",
       "yEnd": 0.02,
       "groundedEnd": true
@@ -45,16 +45,16 @@
       "pos": {
         "x": -8,
         "y": 1.62,
-        "z": -9.711
+        "z": -9.442
       },
       "anim": "run"
     },
     "stairs": {
       "ok": true,
       "pos": {
-        "x": 7.999,
+        "x": 8,
         "y": 1.62,
-        "z": -6.715
+        "z": -7.391
       },
       "anim": "run"
     },
@@ -63,7 +63,7 @@
       "pos": {
         "x": 29.13,
         "y": 0.004,
-        "z": 4.99
+        "z": 5.001
       }
     },
     "idleAnim": {
@@ -73,7 +73,7 @@
     },
     "shootBody": {
       "ok": true,
-      "shots": 5,
+      "shots": 4,
       "hits": 4,
       "target0": {
         "id": 0,
@@ -98,9 +98,9 @@
     "recoilSpread": {
       "ok": true,
       "pitch0": 0,
-      "pitch1": 0.1157,
+      "pitch1": 0.1134,
       "spread0": 0.35,
-      "spread1": 1.58,
+      "spread1": 1.56,
       "spread2": 0.35,
       "shots": 8
     },
@@ -134,8 +134,8 @@
     },
     "perf": {
       "ok": true,
-      "wallFps": 9.5,
-      "simTime": 30.430900000000406,
+      "wallFps": 9,
+      "simTime": 30.101700000000303,
       "calls": 79,
       "tris": 18673,
       "note": "SwiftShader (software) - relative only, not a phone GPU measurement"
@@ -159,25 +159,25 @@
       "moves": [
         {
           "id": 0,
-          "moved": 22.2,
+          "moved": 22.1,
           "state": "chase",
           "pathErrors": 0
         },
         {
           "id": 1,
-          "moved": 14.4,
+          "moved": 14.3,
           "state": "chase",
           "pathErrors": 0
         },
         {
           "id": 2,
-          "moved": 13.7,
+          "moved": 13.9,
           "state": "patrol",
           "pathErrors": 0
         },
         {
           "id": 3,
-          "moved": 13.9,
+          "moved": 13.7,
           "state": "patrol",
           "pathErrors": 0
         }
@@ -212,7 +212,7 @@
     "clips": 70,
     "missing": [],
     "perf": {
-      "wallFps": 9.5,
+      "wallFps": 9,
       "calls": 79,
       "tris": 18673
     }
@@ -233,25 +233,25 @@
     "moves": [
       {
         "id": 0,
-        "moved": 22.2,
+        "moved": 22.1,
         "state": "chase",
         "pathErrors": 0
       },
       {
         "id": 1,
-        "moved": 14.4,
+        "moved": 14.3,
         "state": "chase",
         "pathErrors": 0
       },
       {
         "id": 2,
-        "moved": 13.7,
+        "moved": 13.9,
         "state": "patrol",
         "pathErrors": 0
       },
       {
         "id": 3,
-        "moved": 13.9,
+        "moved": 13.7,
         "state": "patrol",
         "pathErrors": 0
       }

@@ -1,8 +1,8 @@
 {
-  "when": "2026-12-29T19:23:13.768Z",
+  "when": "2026-12-29T19:25:54.839Z",
   "browser": "Chrome/159.0.8154.58",
   "gpu": null,
-  "ok": true,
+  "ok": false,
   "tests": {
     "boot": {
       "ok": true,
@@ -16,7 +16,7 @@
     },
     "walk": {
       "ok": true,
-      "dist": 5.48,
+      "dist": 5.64,
       "speed": 4.6,
       "anim": "run"
     },
@@ -29,7 +29,7 @@
     "jump": {
       "ok": true,
       "y0": 0.007,
-      "yMid": 0.831,
+      "yMid": 0.832,
       "animMid": "fall",
       "yEnd": 0.02,
       "groundedEnd": true
@@ -43,18 +43,18 @@
     "ramp": {
       "ok": true,
       "pos": {
-        "x": -7.999,
+        "x": -8.044,
         "y": 1.62,
-        "z": -9.472
+        "z": -9.71
       },
       "anim": "run"
     },
     "stairs": {
-      "ok": true,
+      "ok": false,
       "pos": {
-        "x": 8.002,
-        "y": 1.62,
-        "z": -9.411
+        "x": 8,
+        "y": 1.261,
+        "z": -9.961
       },
       "anim": "fall"
     },
@@ -63,7 +63,7 @@
       "pos": {
         "x": 29.13,
         "y": -0.052,
-        "z": 4.998
+        "z": 4.999
       }
     },
     "idleAnim": {
@@ -98,9 +98,9 @@
     "recoilSpread": {
       "ok": true,
       "pitch0": 0,
-      "pitch1": 0.1175,
+      "pitch1": 0.1167,
       "spread0": 0.35,
-      "spread1": 1.75,
+      "spread1": 1.747,
       "spread2": 0.35,
       "shots": 8
     },
@@ -134,11 +134,69 @@
     },
     "perf": {
       "ok": true,
-      "wallFps": 8,
-      "simTime": 30.502100000000233,
-      "calls": 78,
-      "tris": 18665,
+      "wallFps": 10.9,
+      "simTime": 30.634000000000476,
+      "calls": 79,
+      "tris": 18673,
       "note": "SwiftShader (software) - relative only, not a phone GPU measurement"
+    },
+    "depot": {
+      "ok": true,
+      "map": "depot",
+      "nav": {
+        "ready": true,
+        "recast": true,
+        "error": null
+      },
+      "bots": 4,
+      "targets": 3,
+      "health": 100,
+      "shots": true,
+      "errors": []
+    },
+    "botsMove": {
+      "ok": true,
+      "moves": [
+        {
+          "id": 0,
+          "moved": 22.1,
+          "state": "chase",
+          "pathErrors": 0
+        },
+        {
+          "id": 1,
+          "moved": 14.5,
+          "state": "chase",
+          "pathErrors": 0
+        },
+        {
+          "id": 2,
+          "moved": 13.8,
+          "state": "patrol",
+          "pathErrors": 0
+        },
+        {
+          "id": 3,
+          "moved": 13.7,
+          "state": "patrol",
+          "pathErrors": 0
+        }
+      ],
+      "minMove": 13.7
+    },
+    "botKillRespawn": {
+      "ok": true,
+      "kill": {
+        "iterations": 4,
+        "health": 0,
+        "alive": false,
+        "hits": 4,
+        "shots": 5
+      },
+      "respawned": {
+        "alive": true,
+        "health": 100
+      }
     }
   },
   "shots": [
@@ -146,21 +204,58 @@
     "target_hit.jpg",
     "ads.jpg",
     "char_3p_walk.jpg",
-    "mobile_844x390.jpg"
+    "mobile_844x390.jpg",
+    "depot_1p.jpg",
+    "depot_bots.jpg"
   ],
   "final": {
     "clips": 70,
     "missing": [],
     "perf": {
-      "wallFps": 8,
-      "calls": 78,
-      "tris": 18665
+      "wallFps": 10.9,
+      "calls": 79,
+      "tris": 18673
     }
   },
   "mobile": {
     "ok": true,
     "calls": 77,
     "tris": 18705,
+    "errors": []
+  },
+  "depot": {
+    "nav": {
+      "ready": true,
+      "recast": true,
+      "error": null
+    },
+    "bots": 4,
+    "moves": [
+      {
+        "id": 0,
+        "moved": 22.1,
+        "state": "chase",
+        "pathErrors": 0
+      },
+      {
+        "id": 1,
+        "moved": 14.5,
+        "state": "chase",
+        "pathErrors": 0
+      },
+      {
+        "id": 2,
+        "moved": 13.8,
+        "state": "patrol",
+        "pathErrors": 0
+      },
+      {
+        "id": 3,
+        "moved": 13.7,
+        "state": "patrol",
+        "pathErrors": 0
+      }
+    ],
     "errors": []
   }
 }

@@ -28,7 +28,7 @@ const state = {
   crouching: false, ads: false, adsValue: 0, fov: CFG.fov,
   ammo: { mag: CFG.weapon.magSize, reserve: CFG.weapon.reserve, reloading: false },
   spread: CFG.weapon.spreadBaseDeg, pitch: 0, yaw: 0,
-  fps: 0, calls: 0, tris: 0,
+  fps: 0, calls: 0, tris: 0, frameCount: 0, realTime: 0,
   shots: 0, hits: 0, headshots: 0, kills: 0,
   targets: [], clipsFound: [], missingClips: [], lastEvent: null,
 };
@@ -101,6 +101,7 @@ overlay.addEventListener('click', () => {
 
 let hitmarkerTimer = null;
 function showHitmarker(head) {
+  hitmarkerEl.classList.add('show');
   hitmarkerEl.classList.toggle('head', !!head);
   hitmarkerEl.style.opacity = '1';
   clearTimeout(hitmarkerTimer);
@@ -162,11 +163,12 @@ function makeDebug() {
     reload() { d.active = true; d.reload = true; },
     look(newYaw, newPitch) { setLook(newYaw, newPitch); },
     aimAt(x, y, z) { aimAtPoint(x, y, z); },
-    aimAtTarget(id, part = 'body') {
+    aimAtTarget(id, part = 'body', offset = 0) {
       const t = arena.targets.find((x) => x.id === id);
       if (!t) return false;
       const m = part === 'head' ? t.head : t.body;
       const wp = new THREE.Vector3().setFromMatrixPosition(m.matrixWorld);
+      wp.y += offset;
       aimAtPoint(wp.x, wp.y, wp.z);
       return true;
     },
@@ -188,11 +190,11 @@ function makeDebug() {
       setLook(0, 0);
       state.lastEvent = null;
     },
-    kill() { player.dead = true; },
     setMode(m) { mode = m; },
+    kill() { player.dead = true; },
     snapshot() { return JSON.parse(JSON.stringify(state)); },
     targetPos(id, part = 'body') {
-      const t = arena.targets.find((x) => x.id === id);
+      const arena.targets.find((x) => x.id === id);
       const m = part === 'head' ? t.head : t.body;
       const wp = new THREE.Vector3().setFromMatrixPosition(m.matrixWorld);
       return { x: wp.x, y: wp.y, z: wp.z };
@@ -207,9 +209,12 @@ const fwdV = new THREE.Vector3();
 const tmpV = new THREE.Vector3();
 
 function frame() {
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const realDt = clock.getDelta();
+  const dt = Math.min(realDt, 0.05);
   const now = performance.now();
   state.time += dt;
+  state.realTime = +(now / 1000).toFixed(3);
+  state.frameCount++;
 
   const cmd = input.sample();
   if (!AUTO && !paused) {
@@ -220,7 +225,7 @@ function frame() {
   if (player && weapon) {
     // --- player physics + animation ---
     player.update(dt, {
-      moveX: cmd.moveX, moveY: cmd.moveY, sprint: cmd.sprint, crouch: cmd.crouch,
+      moveX: cmd.moveX, moveY: cmd.moveZ, sprint: cmd.sprint, crouch: cmd.crouch,
       jump: cmd.jump, ads: cmd.ads, yaw,
     });
     world.step();
@@ -242,7 +247,7 @@ function frame() {
       yaw += rc.yaw;
       recoilAccum += rc.pitch;
     }
-    if (recoilAccum > 1e-5 && !(cmd.firing && now - weapon.lastShot < 100)) {
+    if (recoilAccum > 1e-5 && !(cmd.firing && weapon.stats.shots > 0 && now - weapon.lastShot < 100)) {
       const step = recoilAccum * Math.min(1, 5 * dt);
       pitch -= step;
       recoilAccum -= step;
@@ -267,7 +272,7 @@ function frame() {
     } else {
       fwdV.set(-Math.sin(yaw), 0, -Math.cos(yaw));
       camera.position.set(pp.x - fwdV.x * 3.4 + Math.cos(yaw) * 0.7, pp.y + 2.0, pp.z - fwdV.z * 3.4 - Math.sin(yaw) * 0.7);
-      tmpV.set(pp.x, pp.y + 1.25, pp.z);
+      tmpV.set(pp.x, pp.y + 1.25, p.z);
       camera.lookAt(tmpV);
       player.firstPersonHidden = false;
       weapon.root.visible = false;
@@ -292,7 +297,7 @@ function frame() {
   renderer.render(scene, camera);
 
   // --- state snapshot ---
-  fpsAcc += dt; fpsFrames++;
+  fpsAcc += realDt; fpsFrames++;
   if (fpsAcc >= 0.5) { fps = fpsFrames / fpsAcc; fpsAcc = 0; fpsFrames = 0; }
 
   if (player && weapon) {
@@ -324,7 +329,7 @@ function frame() {
   state.calls = renderer.info.render.calls;
   state.tris = renderer.info.render.triangles;
 
-  hudT += dt;
+  hudT = dt;
   if (hudT > 0.2) {
     hudT = 0;
     hud.textContent =
@@ -342,6 +347,7 @@ window.addEventListener('resize', () => {
 });
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyV') mode = mode === '1p' ? '3p' : '1p';
+  if (e.code === 'Escape' && AUTO) paused = true;
 });
 
 boot().then(() => {

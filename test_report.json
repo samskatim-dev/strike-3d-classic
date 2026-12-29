@@ -1,5 +1,5 @@
 {
-  "when": "2026-12-29T19:14:13.848Z",
+  "when": "2026-12-29T19:16:50.025Z",
   "browser": "Chrome/159.0.8154.58",
   "gpu": null,
   "ok": true,
@@ -16,7 +16,7 @@
     },
     "walk": {
       "ok": true,
-      "dist": 5.6,
+      "dist": 5.43,
       "speed": 4.6,
       "anim": "run"
     },
@@ -28,8 +28,8 @@
     },
     "jump": {
       "ok": true,
-      "y0": 0.007,
-      "yMid": 0.826,
+      "y0": 0.004,
+      "yMid": 0.774,
       "animMid": "fall",
       "yEnd": 0.02,
       "groundedEnd": true
@@ -43,18 +43,18 @@
     "ramp": {
       "ok": true,
       "pos": {
-        "x": -8.031,
+        "x": -8,
         "y": 1.62,
-        "z": -9.583
+        "z": -9.594
       },
       "anim": "run"
     },
     "stairs": {
       "ok": true,
       "pos": {
-        "x": 8,
-        "y": 1.417,
-        "z": -9.531
+        "x": 8.001,
+        "y": 1.478,
+        "z": -9.491
       },
       "anim": "run"
     },
@@ -63,7 +63,7 @@
       "pos": {
         "x": 29.13,
         "y": -0.052,
-        "z": 5.001
+        "z": 4.993
       }
     },
     "idleAnim": {
@@ -73,7 +73,7 @@
     },
     "shootBody": {
       "ok": true,
-      "shots": 8,
+      "shots": 4,
       "hits": 4,
       "target0": {
         "id": 0,
@@ -98,11 +98,11 @@
     "recoilSpread": {
       "ok": true,
       "pitch0": 0,
-      "pitch1": 0.2427,
+      "pitch1": 0.1179,
       "spread0": 0.35,
-      "spread1": 5,
+      "spread1": 1.701,
       "spread2": 0.35,
-      "shots": 16
+      "shots": 8
     },
     "reload": {
       "ok": true,
@@ -134,10 +134,10 @@
     },
     "perf": {
       "ok": true,
-      "wallFps": 7.5,
-      "simTime": 30.37330000000023,
-      "calls": 84,
-      "tris": 18713,
+      "wallFps": 9,
+      "simTime": 30.59650000000022,
+      "calls": 78,
+      "tris": 18665,
       "note": "SwiftShader (software) - relative only, not a phone GPU measurement"
     }
   },
@@ -152,9 +152,9 @@
     "clips": 70,
     "missing": [],
     "perf": {
-      "wallFps": 7.5,
-      "calls": 84,
-      "tris": 18713
+      "wallFps": 9,
+      "calls": 78,
+      "tris": 18665
     }
   },
   "mobile": {
